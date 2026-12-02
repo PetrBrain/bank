@@ -3,6 +3,8 @@ import uuid
 from abc import abstractmethod, ABC
 from enum import Enum
 
+from utils import _to_money
+
 class AccountStatus(Enum):
     ACTIVE = "active"
     FROZEN = "frozen"
@@ -58,6 +60,7 @@ class BankAccount(AbstractAccount):
             self, owner, balance, status, currency,
             acc=None, wd_limit= decimal.Decimal("0.5") , d_limit= 100000):
         if not isinstance(owner, Owner): raise InvalidOperationError("owner must be an instance of Owner")
+        balance = _to_money(balance, "balance must be a finite number")
         if balance < 0: raise InvalidOperationError("balance cannot be negative")
         if not isinstance(currency, Currency): raise InvalidOperationError("currency must be an instance of Currency")
         if acc is not None and not isinstance(acc, str): raise InvalidOperationError("acc must be an instance of str")
@@ -75,15 +78,17 @@ class BankAccount(AbstractAccount):
             raise AccountFrozenError("Account is frozen")
         if self.status == AccountStatus.CLOSED:
             raise AccountClosedError("Account is closed")
+        amount = _to_money(amount, "amount must be a finite number")
         if amount <= 0:
             raise InvalidOperationError("amount cannot be negative")
+        return amount
     def deposit(self, amount):
-        self._check_operation(amount)
+        amount = self._check_operation(amount)
         if amount > self.d_limit:
             raise InvalidOperationError("amount cannot be greater than the limit")
         self._balance += amount
     def withdraw(self, amount):
-        self._check_operation(amount)
+        amount = self._check_operation(amount)
         if amount > (self._balance * self.wd_limit).quantize(decimal.Decimal("0.01")):
             raise InvalidOperationError("amount cannot be greater than the limit")
         if amount > self._balance:
