@@ -57,8 +57,15 @@ class BankAccount(AbstractAccount):
     d_limit: decimal.Decimal
 
     def __init__(
-            self, owner, balance, status, currency,
-            acc=None, wd_limit= decimal.Decimal("0.5") , d_limit= 100000):
+            self,
+            owner,
+            balance,
+            status,
+            currency,
+            acc=None,
+            wd_limit= decimal.Decimal("0.5") ,
+            d_limit= 100000
+    ):
         if not isinstance(owner, Owner): raise InvalidOperationError("owner must be an instance of Owner")
         balance = _to_money(balance, "balance must be a finite number")
         if balance < 0: raise InvalidOperationError("balance cannot be negative")
@@ -113,9 +120,124 @@ class BankAccount(AbstractAccount):
         )
 
 
-class Premium(BankAccount):
-    pass
+class SavingsAccount(BankAccount):
+    monthly_interest_rate: decimal.Decimal
+    min_balance: decimal.Decimal
+
+    def __init__(
+            self, owner, balance,
+            status, currency, monthly_interest_rate,
+            min_balance, acc=None
+    ):
+        super().__init__(owner, balance, status, currency, acc)
+        self.monthly_interest_rate = monthly_interest_rate
+        self.min_balance = min_balance
+
+    def apply_monthly_interest(self):
+        month_profit = self._balance * self.monthly_interest_rate
+        month_profit = month_profit.quantize(decimal.Decimal("0.01"))
+        self._balance += month_profit
+
+    def withdraw(self, amount):
+        if self._balance - amount < self.min_balance:
+            raise InvalidOperationError("Balance would fall below min balance")
+        super().withdraw(amount)
+
+    def get_account_info(self):
+        info = super().get_account_info()
+        info["min_balance"] = self.min_balance
+        info["monthly_interest_rate"] = self.monthly_interest_rate
+        return info
+
+    def __str__(self):
+        str_info = super().__str__()
+        str_info += f", min_balance: {self.min_balance}, monthly_interest_rate: {self.monthly_interest_rate}"
+        return str_info
 
 
-# Проверка записи
+class PremiumAccount(BankAccount):
+    fee: decimal.Decimal
+    incrsd_wd_limit: decimal.Decimal
+    incrsd_d_limit: decimal.Decimal
+    overdraft: decimal.Decimal
+
+    def __init__(
+            self, *args,
+            fee=1000, incrsd_wd_limit=decimal.Decimal("0.1"), incrsd_d_limit=50000,
+            overdraft=50000,
+            **kwargs
+    ):
+        super().__init__(*args, **kwargs)
+        self.fee = _to_money(fee, "fee must be a finite number")
+        if self.fee < 0: raise InvalidOperationError("fee cannot be negative")
+        if self._balance < self.fee: raise InsufficientFundsError("Insufficient balance to open account")
+        self._balance -= self.fee
+        self.incrsd_wd_limit = incrsd_wd_limit
+        self.incrsd_d_limit = incrsd_d_limit
+        self.overdraft = overdraft
+        self.wd_limit += self.incrsd_wd_limit
+        self.d_limit += self.incrsd_d_limit
+
+    def withdraw(self, amount):
+        amount = self._check_operation(amount)
+        available = self._balance + self.overdraft
+        if amount > (available * self.wd_limit).quantize(decimal.Decimal("0.01")):
+            raise InvalidOperationError("amount cannot be greater than the limit")
+        if amount > available:
+            raise InsufficientFundsError("Insufficient funds")
+        self._balance -= amount
+
+    def get_account_info(self):
+        info = super().get_account_info()
+        info.update({
+            "fee": self.fee,
+            "incrsd_wd_limit": self.incrsd_wd_limit,
+            "incrsd_d_limit": self.incrsd_d_limit,
+            "overdraft": self.overdraft
+        })
+        return info
+
+    def __str__(self):
+        return (f"{super().__str__()}, fee: {self.fee}, "
+                f"incrsd_wd_limit: {self.incrsd_wd_limit}, "
+                f"incrsd_d_limit: {self.incrsd_d_limit}, overdraft: {self.overdraft}")
+
+
+class InvestmentAccount(BankAccount):
+    ALLOWED_ASSETS = ("stocks", "bonds", "etf")
+    invest_portf: dict
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.invest_portf = {}
+
+    def invest(self, asset_type, amount):
+
+        if asset_type not in self.ALLOWED_ASSETS:
+            raise InvalidOperationError("invalid asset type")
+        amount = self._check_operation(amount)
+        if amount > self._balance:
+            raise InsufficientFundsError("Insufficient funds")
+
+        self._balance -= amount
+        self.invest_portf[asset_type] = self.invest_portf.get(asset_type, decimal.Decimal("0")) + amount
+
+    def project_yearly_growth(self, growth_rates):
+        growth = decimal.Decimal("0")
+        for asset_type, amount in self.invest_portf.items():
+            growth += amount * decimal.Decimal(str(growth_rates[asset_type]))
+        return growth
+
+    def withdraw(self, amount):
+        return super().withdraw(amount)
+
+    def get_account_info(self):
+        info = super().get_account_info()
+        info.update({"invest_portf": self.invest_portf})
+        return info
+
+    def __str__(self):
+        return f"{super().__str__()}, invest_portf: {self.invest_portf}"
+
+
 
