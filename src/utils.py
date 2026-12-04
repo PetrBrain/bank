@@ -2,7 +2,7 @@ import decimal
 
 
 def _to_money(value, message):
-    from models import InvalidOperationError
+    from errors import InvalidOperationError
     if isinstance(value, bool) or not isinstance(value, (int, float, decimal.Decimal)):
         raise InvalidOperationError(message)
     if isinstance(value, float):
