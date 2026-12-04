@@ -44,11 +44,13 @@ class BankAccount(AbstractAccount):
 
         super().__init__(owner,acc,balance,status)
         self.currency = currency
-    def _check_operation(self, amount):
+    def _check_status(self):
         if self.status == AccountStatus.FROZEN:
             raise AccountFrozenError("Account is frozen")
         if self.status == AccountStatus.CLOSED:
             raise AccountClosedError("Account is closed")
+    def _check_operation(self, amount):
+        self._check_status()
         amount = _to_money(amount, "amount must be a finite number")
         if amount <= 0:
             raise InvalidOperationError("amount cannot be negative")

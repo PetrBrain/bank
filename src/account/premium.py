@@ -20,11 +20,21 @@ class PremiumAccount(BankAccount):
         super().__init__(*args, **kwargs)
         self.fee = _to_money(fee, "fee must be a finite number")
         if self.fee < 0: raise InvalidOperationError("fee cannot be negative")
+        self.incrsd_wd_limit = _to_money(
+            incrsd_wd_limit, "withdrawal limit increase must be a finite number"
+        )
+        if self.incrsd_wd_limit <= 0:
+            raise InvalidOperationError("withdrawal limit increase must be positive")
+        self.incrsd_d_limit = _to_money(
+            incrsd_d_limit, "deposit limit increase must be a finite number"
+        )
+        if self.incrsd_d_limit <= 0:
+            raise InvalidOperationError("deposit limit increase must be positive")
+        self.overdraft = _to_money(overdraft, "overdraft must be a finite number")
+        if self.overdraft < 0:
+            raise InvalidOperationError("overdraft cannot be negative")
         if self._balance < self.fee: raise InsufficientFundsError("Insufficient balance to open account")
         self._balance -= self.fee
-        self.incrsd_wd_limit = incrsd_wd_limit
-        self.incrsd_d_limit = incrsd_d_limit
-        self.overdraft = overdraft
         self.wd_limit += self.incrsd_wd_limit
         self.d_limit += self.incrsd_d_limit
 
