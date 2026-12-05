@@ -7,8 +7,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from bank.bank import Bank
+from account.bank_account import BankAccount
+from account.investment import InvestmentAccount
+from account.premium import PremiumAccount
+from account.savings import SavingsAccount
 from client.client import Client
-from errors import AccountFrozenError, InvalidOperationError
+from errors import AccountFrozenError, InsufficientFundsError, InvalidOperationError
 from models.account_status import AccountStatus
 from models.currency import Currency
 
@@ -52,6 +56,48 @@ class BankTest(unittest.TestCase):
         self.assertEqual(empty.status, AccountStatus.CLOSED)
         with self.assertRaises(InvalidOperationError):
             self.bank.unfreeze_account(empty.acc)
+
+    def test_open_account_types_and_parameters(self):
+        cases = (
+            (BankAccount, {}, 2000),
+            (SavingsAccount, {"monthly_interest_rate": Decimal("0.03"), "min_balance": 50}, 2000),
+            (PremiumAccount, {"fee": 200, "overdraft": 300}, 1800),
+            (InvestmentAccount, {}, 2000),
+        )
+        for account_type, options, expected_balance in cases:
+            with self.subTest(account_type=account_type):
+                account = self.bank.open_account(
+                    self.client.id, Currency.RUB, 2000,
+                    account_type=account_type, **options
+                )
+                self.assertIs(type(account), account_type)
+                self.assertIs(account.owner, self.client)
+                self.assertEqual(account.status, AccountStatus.ACTIVE)
+                self.assertEqual(account.get_account_info()["balance"], Decimal(expected_balance))
+                for name, value in options.items():
+                    self.assertEqual(account.get_account_info()[name], Decimal(value))
+                self.assertIs(self.bank.accounts[account.acc], account)
+                self.assertIn(account.acc, self.client.account_numbers)
+        self.assertEqual(self.bank.get_total_balance(Currency.RUB), Decimal("7800"))
+
+    def test_open_account_failure_does_not_register_account(self):
+        with self.assertRaises(InvalidOperationError):
+            self.bank.open_account(self.client.id, Currency.RUB, account_type=str)
+        with self.assertRaises(InvalidOperationError):
+            self.bank.open_account(self.client.id, Currency.RUB, account_type=SavingsAccount,
+                                   monthly_interest_rate=2, min_balance=0)
+        with self.assertRaises(InsufficientFundsError):
+            self.bank.open_account(self.client.id, Currency.RUB, account_type=PremiumAccount)
+        with self.assertRaises(TypeError):
+            self.bank.open_account(self.client.id, Currency.RUB, account_type=SavingsAccount)
+        self.assertEqual(self.bank.accounts, {})
+        self.assertEqual(self.client.account_numbers, [])
+
+        account = self.bank.open_account(self.client.id, Currency.RUB, acc="same")
+        with self.assertRaises(InvalidOperationError):
+            self.bank.open_account(self.client.id, Currency.RUB, acc="same")
+        self.assertEqual(self.bank.accounts, {account.acc: account})
+        self.assertEqual(self.client.account_numbers, [account.acc])
 
     def test_night_boundaries(self):
         account = self.bank.open_account(self.client.id, Currency.RUB)

@@ -5,6 +5,9 @@ from datetime import datetime
 from decimal import Decimal
 
 from account.bank_account import BankAccount
+from account.investment import InvestmentAccount
+from account.premium import PremiumAccount
+from account.savings import SavingsAccount
 from client.client import Client
 from errors import InvalidOperationError
 from models.account_status import AccountStatus
@@ -67,12 +70,14 @@ class Bank:
         return False
 
 
-    def open_account(self, client_id, currency, balance=0):
+    def open_account(self, client_id, currency, balance=0, *, account_type=BankAccount, **account_options):
         self._check_time()
         client = self._client(client_id)
         if client.status != "active":
             raise InvalidOperationError("client is not active")
-        account = BankAccount(client, balance, AccountStatus.ACTIVE, currency)
+        if account_type not in (BankAccount, SavingsAccount, PremiumAccount, InvestmentAccount):
+            raise InvalidOperationError("invalid account type")
+        account = account_type(client, balance, AccountStatus.ACTIVE, currency, **account_options)
         if account.acc in self.accounts:
             raise InvalidOperationError("duplicate account number")
         self.accounts[account.acc] = account
