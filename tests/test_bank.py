@@ -104,28 +104,21 @@ class BankTest(unittest.TestCase):
         for hour in (0, 4):
             self.now = datetime(2026, 1, 1, hour, 59)
             with self.assertRaises(InvalidOperationError):
-                self.bank.deposit(account.acc, 1)
-            with self.assertRaises(InvalidOperationError):
                 self.bank.freeze_account(account.acc)
             with self.assertRaises(InvalidOperationError):
                 self.bank.authenticate_client(self.client.id, "secret")
         self.now = datetime(2026, 1, 1, 5)
-        self.bank.deposit(account.acc, 1)
+        self.bank.freeze_account(account.acc)
+        self.bank.unfreeze_account(account.acc)
         self.assertTrue(self.bank.authenticate_client(self.client.id, "secret"))
 
     def test_bank_operations_do_not_add_account_attributes(self):
         account = self.bank.open_account(self.client.id, Currency.RUB, 100)
         self.assertNotIn("_operation_guard", vars(account))
-        self.now = datetime(2026, 1, 1, 0)
-        with self.assertRaises(InvalidOperationError):
-            self.bank.deposit(account.acc, 10)
-        with self.assertRaises(InvalidOperationError):
-            self.bank.withdraw(account.acc, 10)
+        account.deposit(10)
+        account.withdraw(10)
         self.assertEqual(account.get_account_info()["balance"], Decimal("100"))
-        self.now = datetime(2026, 1, 1, 5)
-        self.bank.deposit(account.acc, 10)
-        self.bank.withdraw(account.acc, 10)
-        self.assertEqual(account.get_account_info()["balance"], Decimal("100"))
+        self.assertNotIn("_operation_guard", vars(account))
 
     def test_invalid_or_duplicate_client(self):
         with self.assertRaises(InvalidOperationError):

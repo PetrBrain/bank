@@ -115,15 +115,6 @@ class Bank:
                 and (currency is None or account.currency == currency)]
 
 
-    def deposit(self, account_number, amount):
-        self._check_time()
-        self._account(account_number).deposit(amount)
-
-    def withdraw(self, account_number, amount):
-        self._check_time()
-        self._account(account_number).withdraw(amount)
-
-
     def get_total_balance(self, currency):
         if not isinstance(currency, Currency):
             raise InvalidOperationError("currency must be an instance of Currency")

@@ -25,7 +25,7 @@ def demonstrate_bank_security(bank, client, account, clock):
     bank.freeze_account(account.acc)
     print(f"Frozen account: {account}")
     try:
-        bank.deposit(account.acc, 100)
+        account.deposit(100)
     except AccountFrozenError as error:
         print(f"Deposit rejected: {error}")
     bank.unfreeze_account(account.acc)
@@ -33,7 +33,7 @@ def demonstrate_bank_security(bank, client, account, clock):
 
     clock.time = datetime(2026, 1, 1, 2)
     try:
-        bank.deposit(account.acc, 100)
+        bank.freeze_account(account.acc)
     except InvalidOperationError as error:
         print(f"Night operation rejected: {error}")
     finally:
