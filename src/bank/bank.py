@@ -124,13 +124,6 @@ class Bank:
         self._account(account_number).withdraw(amount)
 
 
-
-
-
-
-
-
-
     def get_total_balance(self, currency):
         if not isinstance(currency, Currency):
             raise InvalidOperationError("currency must be an instance of Currency")
