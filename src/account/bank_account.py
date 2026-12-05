@@ -2,6 +2,7 @@ import decimal
 import uuid
 
 from account.abstract_account import AbstractAccount
+from client.client import Client
 from models.account_status import AccountStatus
 from models.currency import Currency
 from errors import (
@@ -10,7 +11,6 @@ from errors import (
     InsufficientFundsError,
     InvalidOperationError,
 )
-from models.owner import Owner
 from utils import _to_money
 
 
@@ -30,7 +30,7 @@ class BankAccount(AbstractAccount):
             wd_limit= decimal.Decimal("0.5") ,
             d_limit= 100000
     ):
-        if not isinstance(owner, Owner): raise InvalidOperationError("owner must be an instance of Owner")
+        if not isinstance(owner, Client): raise InvalidOperationError("owner must be an instance of Client")
         balance = _to_money(balance, "balance must be a finite number")
         if balance < 0: raise InvalidOperationError("balance cannot be negative")
         if not isinstance(currency, Currency): raise InvalidOperationError("currency must be an instance of Currency")

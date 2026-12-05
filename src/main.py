@@ -9,7 +9,7 @@ from client.client import Client
 def main():
     demonstrate_client()
 
-    client = Client("Petr", 25, 0, "Man", "", {})
+    client = Client("Petr", 25, "Man", "", {})
     demonstrate_bank_account(client)
     demonstrate_savings(client)
     demonstrate_premium(client)

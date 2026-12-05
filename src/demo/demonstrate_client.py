@@ -3,8 +3,8 @@ from client.client import Client
 
 def demonstrate_client():
     clients = [
-        Client("Petr", 25, 0, "Man", "Ivanovich", {"phone": "+70000000001"}),
-        Client("Anna", 30, 0, "Smith", "Petrovna", {"email": "anna@example.com"}),
+        Client("Petr", 25, "Man", "Ivanovich", {"phone": "+70000000001"}),
+        Client("Anna", 30, "Smith", "Petrovna", {"email": "anna@example.com"}),
     ]
 
     print("Clients:")
@@ -14,6 +14,6 @@ def demonstrate_client():
         print(f"Contacts: {client.contacts}, accounts: {client.account_numbers}")
 
     try:
-        Client("Ivan", 17, 0, "Ivanov", "Ivanovich", {})
+        Client("Ivan", 17, "Ivanov", "Ivanovich", {})
     except ValueError as error:
         print(error)

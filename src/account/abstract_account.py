@@ -2,13 +2,13 @@ import decimal
 from abc import ABC, abstractmethod
 
 from models.account_status import AccountStatus
-from models.owner import Owner
+from client.client import Client
 
 
 class AbstractAccount(ABC):
     _balance: decimal.Decimal
     acc: str
-    owner: Owner
+    owner: Client
     status: AccountStatus
     def __init__(self, owner, acc, balance, status):
         self.acc = acc
