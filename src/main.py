@@ -3,6 +3,7 @@ from demo.demonstrate_bank_clients import demonstrate_bank_clients
 from demo.demonstrate_bank_accounts import demonstrate_bank_accounts
 from demo.demonstrate_bank_security import DemoClock, demonstrate_bank_security
 from demo.demonstrate_bank_summary import demonstrate_bank_summary
+from demo.demonstrate_transactions import demonstrate_transactions
 
 
 def main():
@@ -24,6 +25,9 @@ def main():
 
     demonstrate_bank_summary(bank, clients[0])
     print()
+    print()
+
+    demonstrate_transactions(bank, account, clock)
     print()
 
     # print(f'Actions:{bank.actions}')
