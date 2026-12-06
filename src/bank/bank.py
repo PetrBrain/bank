@@ -48,6 +48,7 @@ class Bank:
     ):
         self.clients = {}
         self.accounts = {}
+        self.transactions = []
         self.actions = []
         self._credentials = {}
         self._failed_attempts = {}

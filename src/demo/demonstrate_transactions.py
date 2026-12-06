@@ -17,6 +17,7 @@ def demonstrate_transactions(bank, sender, clock):
         amount = Decimal("10") if number < 10 else Decimal("1000000")
         transaction = Transaction(str(number), TransactionType.INTERNAL, amount,
                                   sender.currency, Decimal("0"), sender.acc, receiver.acc)
+        bank.transactions.append(transaction)
         queue.add(transaction, priority=number)
     while len(queue):
         transaction = queue.pop_ready(clock())

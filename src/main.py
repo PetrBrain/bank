@@ -29,6 +29,13 @@ def main():
 
     demonstrate_transactions(bank, account, clock)
     print()
+    print("Transaction log:")
+    for transaction in bank.transactions:
+        print(f"{transaction.ID}: {transaction.status.value}, "
+              f"amount={transaction.summ}, fee={transaction.fee}, "
+              f"from={transaction.sender_acc}, to={transaction.receiver_acc}, "
+              f"reject reason={transaction.rejected_reason}")
+    print()
 
     # print(f'Actions:{bank.actions}')
     for action in bank.actions:
