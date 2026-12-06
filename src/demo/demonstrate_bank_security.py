@@ -20,7 +20,10 @@ def demonstrate_bank_security(bank, client, account, clock):
         print(f"Wrong password, attempt {attempt}: {bank.authenticate_client(client.id, 'wrong')}")
     print(f"Client status: {client.status}")
     print(f"Login after blocking: {bank.authenticate_client(client.id, 'secret')}")
-    print(f"Suspicious actions: {bank.suspicious_actions}")
+    print("Suspicious actions:")
+    for action in bank.actions:
+        if action.suspicious:
+            print(f"{action.timestamp}: {action.action}")
 
     bank.freeze_account(account.acc)
     print(f"Frozen account: {account}")

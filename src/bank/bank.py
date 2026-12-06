@@ -3,15 +3,42 @@ import hmac
 import os
 from datetime import datetime
 from decimal import Decimal
+from functools import wraps
+from inspect import signature
 
 from account.bank_account import BankAccount
 from account.investment import InvestmentAccount
 from account.premium import PremiumAccount
 from account.savings import SavingsAccount
+from bank.bank_action import BankAction
 from client.client import Client
 from errors import InvalidOperationError
 from models.account_status import AccountStatus
 from models.currency import Currency
+
+
+def bank_operation(method):
+    @wraps(method)
+    def wrapper(self, *args, **kwargs):
+        timestamp = self._clock()
+        arguments = signature(method).bind_partial(self, *args, **kwargs).arguments
+        client = arguments.get("client")
+        client_id = client.id if isinstance(client, Client) else arguments.get("client_id")
+        action = BankAction(method.__name__, timestamp, client_id, arguments.get("account_number"))
+        self.actions.append(action)
+        self._check_time(timestamp)
+        previous_attempts = None
+        if method.__name__ == "authenticate_client" and client_id is not None:
+            previous_attempts = self._failed_attempts.get(client_id, 0)
+        result = method(self, *args, **kwargs)
+        action.success = result if method.__name__ == "authenticate_client" else True
+        if method.__name__ == "open_account":
+            action.account_number = result.acc
+        if method.__name__ == "authenticate_client" and previous_attempts == 2:
+            if self._failed_attempts[client_id] == 3:
+                action.set_suspicious(True)
+        return result
+    return wrapper
 
 
 class Bank:
@@ -21,13 +48,13 @@ class Bank:
     ):
         self.clients = {}
         self.accounts = {}
-        self.suspicious_actions = []
+        self.actions = []
         self._credentials = {}
         self._failed_attempts = {}
         self._clock = clock or datetime.now
 
-    def _check_time(self):
-        if self._clock().hour < 5:
+    def _check_time(self, timestamp):
+        if timestamp.hour < 5:
             raise InvalidOperationError("operations are unavailable from 00:00 to 05:00")
 
     def _client(self, client_id):
@@ -41,8 +68,8 @@ class Bank:
         return self.accounts[account_number]
 
 
+    @bank_operation
     def add_client(self, client, password):
-        self._check_time()
         if not isinstance(client, Client) or client.id in self.clients:
             raise InvalidOperationError("invalid or duplicate client")
         if not isinstance(password, str) or not password:
@@ -53,8 +80,8 @@ class Bank:
         self._credentials[client.id] = (salt, password_hash)
         self._failed_attempts[client.id] = 0
 
+    @bank_operation
     def authenticate_client(self, client_id, password):
-        self._check_time()
         client = self._client(client_id)
         if client.status == "blocked":
             return False
@@ -64,14 +91,13 @@ class Bank:
             self._failed_attempts[client_id] = 0
             return True
         self._failed_attempts[client_id] += 1
-        self.suspicious_actions.append({"client_id": client_id, "action": "failed_login"})
         if self._failed_attempts[client_id] >= 3:
             client.status = "blocked"
         return False
 
 
+    @bank_operation
     def open_account(self, client_id, currency, balance=0, *, account_type=BankAccount, **account_options):
-        self._check_time()
         client = self._client(client_id)
         if client.status != "active":
             raise InvalidOperationError("client is not active")
@@ -84,8 +110,8 @@ class Bank:
         client.account_numbers.append(account.acc)
         return account
 
+    @bank_operation
     def close_account(self, account_number):
-        self._check_time()
         account = self._account(account_number)
         if account.status == AccountStatus.CLOSED:
             raise InvalidOperationError("account is already closed")
@@ -94,20 +120,21 @@ class Bank:
         account.status = AccountStatus.CLOSED
 
 
+    @bank_operation
     def freeze_account(self, account_number):
-        self._check_time()
         account = self._account(account_number)
         if account.status != AccountStatus.ACTIVE:
             raise InvalidOperationError("account is not active")
         account.status = AccountStatus.FROZEN
 
+    @bank_operation
     def unfreeze_account(self, account_number):
-        self._check_time()
         account = self._account(account_number)
         if account.status != AccountStatus.FROZEN:
             raise InvalidOperationError("account is not frozen")
         account.status = AccountStatus.ACTIVE
 
+    @bank_operation
     def search_accounts(self, client_id=None, status=None, currency=None):
         return [account for account in self.accounts.values()
                 if (client_id is None or account.owner.id == client_id)
@@ -115,12 +142,14 @@ class Bank:
                 and (currency is None or account.currency == currency)]
 
 
+    @bank_operation
     def get_total_balance(self, currency):
         if not isinstance(currency, Currency):
             raise InvalidOperationError("currency must be an instance of Currency")
         return sum((account.get_account_info()["balance"] for account in self.accounts.values()
                     if account.currency == currency), Decimal("0"))
 
+    @bank_operation
     def get_clients_ranking(self, currency):
         if not isinstance(currency, Currency):
             raise InvalidOperationError("currency must be an instance of Currency")

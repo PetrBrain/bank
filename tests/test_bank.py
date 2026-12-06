@@ -33,7 +33,9 @@ class BankTest(unittest.TestCase):
             self.assertFalse(self.bank.authenticate_client(self.client.id, "bad"))
         self.assertEqual(self.client.status, "blocked")
         self.assertFalse(self.bank.authenticate_client(self.client.id, "secret"))
-        self.assertEqual(len(self.bank.suspicious_actions), 4)
+        logins = [action for action in self.bank.actions if action.action == "authenticate_client"]
+        self.assertEqual([action.suspicious for action in logins], [False, False, False, False, True, False])
+        self.assertEqual(logins[4].client_id, self.client.id)
         with self.assertRaises(InvalidOperationError):
             self.bank.open_account(self.client.id, Currency.RUB)
 
@@ -111,6 +113,52 @@ class BankTest(unittest.TestCase):
         self.bank.freeze_account(account.acc)
         self.bank.unfreeze_account(account.acc)
         self.assertTrue(self.bank.authenticate_client(self.client.id, "secret"))
+
+    def test_journal_and_night_restrictions_for_all_bank_methods(self):
+        account = self.bank.open_account(self.client.id, Currency.RUB)
+        calls = (
+            ("add_client", lambda: self.bank.add_client(self.other, "secret")),
+            ("open_account", lambda: self.bank.open_account(self.client.id, Currency.RUB)),
+            ("close_account", lambda: self.bank.close_account(account.acc)),
+            ("freeze_account", lambda: self.bank.freeze_account(account.acc)),
+            ("unfreeze_account", lambda: self.bank.unfreeze_account(account.acc)),
+            ("authenticate_client", lambda: self.bank.authenticate_client(self.client.id, "secret")),
+            ("search_accounts", lambda: self.bank.search_accounts()),
+            ("get_total_balance", lambda: self.bank.get_total_balance(Currency.RUB)),
+            ("get_clients_ranking", lambda: self.bank.get_clients_ranking(Currency.RUB)),
+        )
+        for hour, minute in ((0, 0), (4, 59)):
+            self.now = datetime(2026, 1, 1, hour, minute)
+            for name, call in calls:
+                with self.subTest(hour=hour, method=name):
+                    with self.assertRaises(InvalidOperationError):
+                        call()
+                    entry = self.bank.actions[-1]
+                    self.assertEqual(entry.action, name)
+                    self.assertFalse(entry.success)
+                    self.assertFalse(entry.suspicious)
+        self.assertEqual(account.status, AccountStatus.ACTIVE)
+        self.now = datetime(2026, 1, 1, 5)
+        self.bank.search_accounts()
+        entry = self.bank.actions[-1]
+        self.assertTrue(entry.success)
+        entry.set_suspicious(True)
+        self.assertTrue(entry.suspicious)
+        entry.set_suspicious(False)
+        self.assertFalse(entry.suspicious)
+        with self.assertRaises(ValueError):
+            entry.set_suspicious("yes")
+        self.now = datetime(2026, 1, 1, 23, 59)
+        self.bank.get_total_balance(Currency.RUB)
+        self.assertTrue(self.bank.actions[-1].success)
+
+    def test_journal_records_failures_without_passwords(self):
+        with self.assertRaises(InvalidOperationError):
+            self.bank.open_account("unknown", Currency.RUB)
+        entry = self.bank.actions[-1]
+        self.assertEqual(entry.action, "open_account")
+        self.assertFalse(entry.success)
+        self.assertNotIn("secret", repr(vars(entry)))
 
     def test_bank_operations_do_not_add_account_attributes(self):
         account = self.bank.open_account(self.client.id, Currency.RUB, 100)
