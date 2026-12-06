@@ -66,11 +66,15 @@ def demonstrate_audit(bank, clock):
     print()
     print("Report: suspicious operations")
     for entry in report.suspicious_operations():
-        factors = ", ".join(factor.value for factor in entry.details.get("factors", ()))
-        print(f"{entry.timestamp:%Y-%m-%d %H:%M} {entry.level.value}: {entry.event}, "
-              f"transaction={entry.transaction_id}, account={entry.account_number}, "
-              f"risk={entry.details['risk_level'].value if 'risk_level' in entry.details else '-'}, "
-              f"blocked={entry.details.get('blocked', False)}, factors=[{factors}]")
+        factors = ", ".join(factor.value for factor in entry.details["factors"])
+        print(f"{entry.timestamp:%Y-%m-%d %H:%M} transaction={entry.transaction_id}, "
+              f"account={entry.account_number}, risk={entry.details['risk_level'].value}, "
+              f"blocked={entry.details['blocked']}, factors=[{factors}]")
+
+    print()
+    print("Report: suspicious bank actions")
+    for entry in report.suspicious_actions():
+        print(f"{entry.timestamp:%Y-%m-%d %H:%M} {entry.event}: {entry.message}, client={entry.client_id}")
 
     print()
     print("Report: client risk profile")

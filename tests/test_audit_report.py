@@ -73,10 +73,17 @@ class AuditReportTest(unittest.TestCase):
             self.bank.authenticate_client(self.other.id, "bad")
         suspicious = self.report.suspicious_operations()
         self.assertEqual([entry.transaction_id for entry in suspicious],
-                         ["ordinary-1", "large-known", "large-new", "night", None])
+                         ["ordinary-1", "large-known", "large-new", "night"])
         self.assertEqual(suspicious[2].details["risk_level"], RiskLevel.HIGH)
-        self.assertEqual(suspicious[-1].event, "authenticate_client")
-        self.assertEqual(suspicious[-1].client_id, self.other.id)
+
+    def test_suspicious_actions(self):
+        self.run_mixed_transactions()
+        self.assertEqual(self.report.suspicious_actions(), [])
+        for _ in range(3):
+            self.bank.authenticate_client(self.other.id, "bad")
+        actions = self.report.suspicious_actions()
+        self.assertEqual([(entry.event, entry.client_id) for entry in actions],
+                         [("authenticate_client", self.other.id)])
 
     def test_client_risk_profile(self):
         self.run_mixed_transactions()
