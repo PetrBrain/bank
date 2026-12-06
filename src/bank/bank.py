@@ -14,6 +14,7 @@ from bank.bank_action import BankAction
 from client.client import Client
 from errors import InvalidOperationError
 from models.account_status import AccountStatus
+from models.audit_level import AuditLevel
 from models.currency import Currency
 
 
@@ -26,17 +27,27 @@ def bank_operation(method):
         client_id = client.id if isinstance(client, Client) else arguments.get("client_id")
         action = BankAction(method.__name__, timestamp, client_id, arguments.get("account_number"))
         self.actions.append(action)
-        self._check_time(timestamp)
-        previous_attempts = None
-        if method.__name__ == "authenticate_client" and client_id is not None:
-            previous_attempts = self._failed_attempts.get(client_id, 0)
-        result = method(self, *args, **kwargs)
+        try:
+            self._check_time(timestamp)
+            previous_attempts = None
+            if method.__name__ == "authenticate_client" and client_id is not None:
+                previous_attempts = self._failed_attempts.get(client_id, 0)
+            result = method(self, *args, **kwargs)
+        except Exception as error:
+            self._audit_action(action, AuditLevel.ERROR, str(error), error_type=type(error).__name__)
+            raise
         action.success = result if method.__name__ == "authenticate_client" else True
         if method.__name__ == "open_account":
             action.account_number = result.acc
         if method.__name__ == "authenticate_client" and previous_attempts == 2:
             if self._failed_attempts[client_id] == 3:
                 action.set_suspicious(True)
+        if action.suspicious:
+            self._audit_action(action, AuditLevel.CRITICAL, "suspicious action")
+        elif not action.success:
+            self._audit_action(action, AuditLevel.WARNING, "action failed")
+        else:
+            self._audit_action(action, AuditLevel.INFO, "action completed")
         return result
     return wrapper
 
@@ -45,6 +56,7 @@ class Bank:
     def __init__(
             self,
             clock=None,
+            audit_log=None,
     ):
         self.clients = {}
         self.accounts = {}
@@ -53,6 +65,14 @@ class Bank:
         self._credentials = {}
         self._failed_attempts = {}
         self._clock = clock or datetime.now
+        self.audit_log = audit_log
+
+    def _audit_action(self, action, level, message, **details):
+        if self.audit_log is None:
+            return
+        self.audit_log.log(level, action.action, message, client_id=action.client_id,
+                           account_number=action.account_number,
+                           details={"success": action.success, "suspicious": action.suspicious, **details})
 
     def _check_time(self, timestamp):
         if timestamp.hour < 5:

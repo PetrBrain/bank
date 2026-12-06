@@ -1,4 +1,8 @@
+import tempfile
+
+from audit.audit_log import AuditLog
 from bank.bank import Bank
+from demo.demonstrate_audit import demonstrate_audit
 from demo.demonstrate_bank_clients import demonstrate_bank_clients
 from demo.demonstrate_bank_accounts import demonstrate_bank_accounts
 from demo.demonstrate_bank_security import DemoClock, demonstrate_bank_security
@@ -8,7 +12,9 @@ from demo.demonstrate_transactions import demonstrate_transactions
 
 def main():
     clock = DemoClock()
-    bank = Bank(clock=clock)
+    with tempfile.NamedTemporaryFile(prefix="bank_audit_", suffix=".jsonl", delete=False) as file:
+        audit_path = file.name
+    bank = Bank(clock=clock, audit_log=AuditLog(audit_path, clock=clock))
 
     print()
     clients = demonstrate_bank_clients(bank)
@@ -28,6 +34,10 @@ def main():
     print()
 
     demonstrate_transactions(bank, account, clock)
+    print()
+    print()
+
+    demonstrate_audit(bank, clock)
     print()
     print("Transaction log:")
     for transaction in bank.transactions:
