@@ -23,7 +23,7 @@ class RiskAnalyzerTest(unittest.TestCase):
 
     def transaction(self, amount=100, receiver="receiver", sender="sender"):
         return Transaction("1", TransactionType.INTERNAL, Decimal(amount), Currency.RUB,
-                           Decimal("0"), sender, receiver)
+                           sender, receiver)
 
     def known_receiver(self, receiver="receiver"):
         self.analyzer.register_completed(self.transaction(receiver=receiver))

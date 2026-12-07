@@ -11,6 +11,7 @@ from errors import (
     InsufficientFundsError,
     InvalidOperationError,
 )
+from operating_hours import check_operating_hours
 from utils import _to_money
 
 
@@ -28,7 +29,8 @@ class BankAccount(AbstractAccount):
             currency,
             acc=None,
             wd_limit= decimal.Decimal("0.5") ,
-            d_limit= 100000
+            d_limit= 100000,
+            clock=None,
     ):
         if not isinstance(owner, Client): raise InvalidOperationError("owner must be an instance of Client")
         balance = _to_money(balance, "balance must be a finite number")
@@ -41,10 +43,13 @@ class BankAccount(AbstractAccount):
 
         self.wd_limit = wd_limit
         self.d_limit = d_limit
+        self._clock = clock
 
         super().__init__(owner,acc,balance,status)
         self.currency = currency
     def _check_status(self):
+        if self._clock is not None:
+            check_operating_hours(self._clock())
         if self.status == AccountStatus.FROZEN:
             raise AccountFrozenError("Account is frozen")
         if self.status == AccountStatus.CLOSED:
@@ -55,11 +60,13 @@ class BankAccount(AbstractAccount):
         if amount <= 0:
             raise InvalidOperationError("amount cannot be negative")
         return amount
-    def deposit(self, amount):
+    def validate_deposit(self, amount):
         amount = self._check_operation(amount)
         if amount > self.d_limit:
             raise InvalidOperationError("amount cannot be greater than the limit")
-        self._balance += amount
+        return amount
+    def deposit(self, amount):
+        self._balance += self.validate_deposit(amount)
     def withdraw(self, amount):
         amount = self._check_operation(amount)
         if amount > (self._balance * self.wd_limit).quantize(decimal.Decimal("0.01")):
@@ -67,6 +74,11 @@ class BankAccount(AbstractAccount):
         if amount > self._balance:
             raise InsufficientFundsError("Insufficient funds")
         self._balance -= amount
+    def cancel_withdrawal(self, amount):
+        amount = _to_money(amount, "amount must be a finite number")
+        if amount <= 0:
+            raise InvalidOperationError("amount cannot be negative")
+        self._balance += amount
     def get_account_info(self):
         return {
             "acc": self.acc,

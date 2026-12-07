@@ -20,7 +20,7 @@ class TransactionQueueTest(unittest.TestCase):
 
     def transaction(self, ID):
         return Transaction(ID, next(iter(TransactionType)), Decimal("1"),
-                           next(iter(Currency)), Decimal("0"), "a", "b")
+                           next(iter(Currency)), "a", "b")
 
     def test_priority_fifo_and_delayed_availability(self):
         low, first, second, delayed = (self.transaction(str(i)) for i in range(4))

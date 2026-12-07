@@ -7,8 +7,6 @@ from models.audit_level import AuditLevel
 
 
 class AuditLog:
-    """Audit journal: keeps entries in memory and, if a file is given, appends them as JSON Lines."""
-
     def __init__(
             self,
             file_path=None,

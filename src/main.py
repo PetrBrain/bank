@@ -29,10 +29,6 @@ def main():
     print()
     print()
 
-    demonstrate_bank_summary(bank, clients[0])
-    print()
-    print()
-
     demonstrate_transactions(bank, account, clock)
     print()
     print()
@@ -45,6 +41,11 @@ def main():
               f"amount={transaction.summ}, fee={transaction.fee}, "
               f"from={transaction.sender_acc}, to={transaction.receiver_acc}, "
               f"reject reason={transaction.rejected_reason}")
+    print()
+    print()
+
+    demonstrate_bank_summary(bank, clients[0])
+    print()
     print()
 
     # print(f'Actions:{bank.actions}')

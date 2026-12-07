@@ -38,12 +38,12 @@ class TransactionRiskTest(unittest.TestCase):
         self.accounts = {self.sender.acc: self.sender, self.receiver.acc: self.receiver}
         self.analyzer = RiskAnalyzer(clock=lambda: self.now, large_amount_limits={Currency.RUB: Decimal("1000")})
         self.log = AuditLog(clock=lambda: self.now)
-        self.processor = TransactionProcessor(self.accounts, max_retries=1,
+        self.processor = TransactionProcessor(self.accounts, max_retries=1, clock=lambda: self.now,
                                               risk_analyzer=self.analyzer, audit_log=self.log)
 
     def transaction(self, amount=100, number="1"):
         return Transaction(number, TransactionType.INTERNAL, Decimal(amount), Currency.RUB,
-                           Decimal("0"), self.sender.acc, self.receiver.acc)
+                           self.sender.acc, self.receiver.acc)
 
     def balances(self):
         return (self.sender.get_account_info()["balance"], self.receiver.get_account_info()["balance"])
@@ -89,14 +89,18 @@ class TransactionRiskTest(unittest.TestCase):
         self.assertEqual(last_assessment.details["risk_level"], RiskLevel.MEDIUM)
         self.assertEqual(last_assessment.details["factors"], (RiskFactor.LARGE_AMOUNT,))
 
-    def test_night_transfer_is_flagged_but_allowed(self):
+    def test_night_transfer_is_flagged_and_rejected(self):
         self.analyzer.register_completed(self.transaction())
         self.now = datetime(2026, 1, 1, 3)
-        self.assertEqual(self.processor.process(self.transaction()).status, TransactionStatus.COMPLETED)
-        self.assertEqual(self.log.filter(event=RISK_ASSESSMENT)[0].details["factors"],
-                         (RiskFactor.NIGHT_OPERATION,))
-        self.assertEqual(self.processor.process(self.transaction(5000, number="2")).status,
-                         TransactionStatus.REJECTED)
+        transaction = self.processor.process(self.transaction())
+        self.assertEqual(transaction.status, TransactionStatus.REJECTED)
+        self.assertIn("00:00 to 05:00", transaction.rejected_reason)
+        self.assertEqual(self.balances(), (Decimal("100000"), Decimal("0")))
+        assessment, rejection = self.log.entries
+        self.assertEqual(assessment.details["factors"], (RiskFactor.NIGHT_OPERATION,))
+        self.assertTrue(assessment.details["suspicious"])
+        self.assertFalse(assessment.details["blocked"])
+        self.assertEqual(rejection.details["error_type"], "InvalidOperationError")
 
     def test_risk_is_assessed_once_for_retries(self):
         withdraw = self.sender.withdraw

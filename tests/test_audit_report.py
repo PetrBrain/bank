@@ -36,7 +36,7 @@ class AuditReportTest(unittest.TestCase):
         self.receiver = self.bank.open_account(self.other.id, Currency.RUB)
         self.new_receiver = self.bank.open_account(self.other.id, Currency.RUB)
         self.processor = TransactionProcessor(
-            self.bank.accounts, audit_log=self.log,
+            self.bank.accounts, audit_log=self.log, clock=clock,
             risk_analyzer=RiskAnalyzer(clock=clock, large_amount_limits={Currency.RUB: Decimal("1000")}),
         )
         self.report = AuditReport(self.log)
@@ -44,7 +44,7 @@ class AuditReportTest(unittest.TestCase):
     def transfer(self, number, amount, receiver, sender=None):
         sender = sender or self.sender
         return self.processor.process(Transaction(number, TransactionType.INTERNAL, Decimal(amount),
-                                                  Currency.RUB, Decimal("0"), sender.acc, receiver.acc))
+                                                  Currency.RUB, sender.acc, receiver.acc))
 
     def run_mixed_transactions(self):
         statuses = [
@@ -64,7 +64,7 @@ class AuditReportTest(unittest.TestCase):
     def test_mixed_transactions(self):
         self.assertEqual(self.run_mixed_transactions(), [
             TransactionStatus.COMPLETED, TransactionStatus.COMPLETED, TransactionStatus.COMPLETED,
-            TransactionStatus.REJECTED, TransactionStatus.COMPLETED, TransactionStatus.REJECTED,
+            TransactionStatus.REJECTED, TransactionStatus.REJECTED, TransactionStatus.REJECTED,
         ])
 
     def test_suspicious_operations(self):
@@ -111,10 +111,10 @@ class AuditReportTest(unittest.TestCase):
         with self.assertRaises(InvalidOperationError):
             self.bank.freeze_account("missing")
         statistics = self.report.error_statistics()
-        self.assertEqual(statistics["total"], 3)
-        self.assertEqual(statistics["by_type"], {"SuspiciousOperationError": 1, "AccountFrozenError": 1,
-                                                 "InvalidOperationError": 1})
-        self.assertEqual(statistics["by_event"], {"transaction_rejected": 2, "freeze_account": 1})
+        self.assertEqual(statistics["total"], 4)
+        self.assertEqual(statistics["by_type"], {"InvalidOperationError": 2, "SuspiciousOperationError": 1,
+                                                 "AccountFrozenError": 1})
+        self.assertEqual(statistics["by_event"], {"transaction_rejected": 3, "freeze_account": 1})
 
     def test_report_requires_audit_log(self):
         with self.assertRaises(ValueError):

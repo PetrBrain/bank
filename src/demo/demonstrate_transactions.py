@@ -12,11 +12,11 @@ def demonstrate_transactions(bank, sender, clock):
                     if account is not sender and account.currency == sender.currency
                     and account.status.value == "active")
     queue = TransactionQueue()
-    processor = TransactionProcessor(bank.accounts, max_retries=1)
+    processor = TransactionProcessor(bank.accounts, max_retries=1, clock=clock)
     for number in range(1, 11):
         amount = Decimal("10") if number < 10 else Decimal("1000000")
         transaction = Transaction(str(number), TransactionType.INTERNAL, amount,
-                                  sender.currency, Decimal("0"), sender.acc, receiver.acc)
+                                  sender.currency, sender.acc, receiver.acc)
         bank.transactions.append(transaction)
         queue.add(transaction, priority=number)
         print(f"{transaction.ID}: queued, priority={number}, amount={transaction.summ}")

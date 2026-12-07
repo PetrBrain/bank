@@ -12,9 +12,9 @@ class SavingsAccount(BankAccount):
     def __init__(
             self, owner, balance,
             status, currency, monthly_interest_rate,
-            min_balance, acc=None
+            min_balance, **kwargs
     ):
-        super().__init__(owner, balance, status, currency, acc)
+        super().__init__(owner, balance, status, currency, **kwargs)
         self.monthly_interest_rate = _to_money(
             monthly_interest_rate, "monthly interest rate must be a finite number"
         )

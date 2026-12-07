@@ -7,6 +7,7 @@ from models.transaction_type import TransactionType
 
 
 class Transaction:
+    fee: decimal.Decimal
     status: TransactionStatus
     rejected_reason: str
     created_at: datetime
@@ -14,14 +15,13 @@ class Transaction:
 
     def __init__(
             self, ID: str, type: TransactionType, summ: decimal.Decimal,
-            currency: Currency, fee: decimal.Decimal,
-            sender_acc: str, receiver_acc: str
+            currency: Currency, sender_acc: str, receiver_acc: str
     ):
         self.ID = ID
         self.type = type
         self.summ = summ
         self.currency = currency
-        self.fee = fee
+        self.fee = decimal.Decimal("0")
         self.sender_acc = sender_acc
         self.receiver_acc = receiver_acc
         self.status = TransactionStatus.PENDING

@@ -176,6 +176,36 @@ class BankTest(unittest.TestCase):
         with self.assertRaises(InvalidOperationError):
             self.bank.get_total_balance("RUB")
 
+    def test_account_money_operations_follow_bank_hours(self):
+        ordinary = self.bank.open_account(self.client.id, Currency.RUB, 1000)
+        savings = self.bank.open_account(self.client.id, Currency.RUB, 1000, account_type=SavingsAccount,
+                                         monthly_interest_rate=Decimal("0.01"), min_balance=0)
+        premium = self.bank.open_account(self.client.id, Currency.RUB, 1000, account_type=PremiumAccount, fee=0)
+        investment = self.bank.open_account(self.client.id, Currency.RUB, 1000, account_type=InvestmentAccount)
+        operations = (
+            ("deposit", lambda account: account.deposit(10)),
+            ("withdraw", lambda account: account.withdraw(10)),
+        )
+        for hour, minute in ((0, 0), (4, 59)):
+            self.now = datetime(2026, 1, 1, hour, minute)
+            for account in (ordinary, savings, premium, investment):
+                for name, operation in operations:
+                    with self.subTest(hour=hour, account=type(account).__name__, operation=name):
+                        with self.assertRaises(InvalidOperationError):
+                            operation(account)
+            with self.assertRaises(InvalidOperationError):
+                savings.apply_monthly_interest()
+            with self.assertRaises(InvalidOperationError):
+                investment.invest("stocks", 10)
+        for account in (ordinary, savings, premium, investment):
+            self.assertEqual(account.get_account_info()["balance"], Decimal("1000"))
+        self.now = datetime(2026, 1, 1, 5)
+        ordinary.deposit(10)
+        ordinary.withdraw(10)
+        savings.apply_monthly_interest()
+        investment.invest("stocks", 10)
+        self.assertEqual(savings.get_account_info()["balance"], Decimal("1010.00"))
+
 
 if __name__ == "__main__":
     unittest.main()

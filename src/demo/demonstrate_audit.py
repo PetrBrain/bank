@@ -25,13 +25,13 @@ def demonstrate_audit(bank, clock):
     frozen = bank.open_account(receiver_client.id, Currency.RUB, 1000)
     bank.freeze_account(frozen.acc)
 
-    processor = TransactionProcessor(bank.accounts, risk_analyzer=RiskAnalyzer(clock=clock),
+    processor = TransactionProcessor(bank.accounts, risk_analyzer=RiskAnalyzer(clock=clock), clock=clock,
                                      audit_log=bank.audit_log)
     counter = iter(range(1, 100))
 
     def transfer(title, source, receiver, amount):
         transaction = Transaction(f"audit-{next(counter)}", TransactionType.INTERNAL, Decimal(amount),
-                                  source.currency, Decimal("0"), source.acc, receiver.acc)
+                                  source.currency, source.acc, receiver.acc)
         bank.transactions.append(transaction)
         processor.process(transaction)
         print(f"{clock().strftime('%H:%M')} {title}: {transaction.status.value}"

@@ -7,8 +7,6 @@ from models.risk_level import RiskLevel
 
 
 class AuditReport:
-    """Builds reports from audit log entries only."""
-
     def __init__(self, audit_log):
         if not isinstance(audit_log, AuditLog):
             raise ValueError("audit_log must be an instance of AuditLog")

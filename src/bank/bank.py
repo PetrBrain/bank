@@ -16,6 +16,7 @@ from errors import InvalidOperationError
 from models.account_status import AccountStatus
 from models.audit_level import AuditLevel
 from models.currency import Currency
+from operating_hours import check_operating_hours
 
 
 def bank_operation(method):
@@ -75,8 +76,7 @@ class Bank:
                            details={"success": action.success, "suspicious": action.suspicious, **details})
 
     def _check_time(self, timestamp):
-        if timestamp.hour < 5:
-            raise InvalidOperationError("operations are unavailable from 00:00 to 05:00")
+        check_operating_hours(timestamp)
 
     def _client(self, client_id):
         if client_id not in self.clients:
@@ -124,7 +124,8 @@ class Bank:
             raise InvalidOperationError("client is not active")
         if account_type not in (BankAccount, SavingsAccount, PremiumAccount, InvestmentAccount):
             raise InvalidOperationError("invalid account type")
-        account = account_type(client, balance, AccountStatus.ACTIVE, currency, **account_options)
+        account = account_type(client, balance, AccountStatus.ACTIVE, currency,
+                               clock=self._clock, **account_options)
         if account.acc in self.accounts:
             raise InvalidOperationError("duplicate account number")
         self.accounts[account.acc] = account

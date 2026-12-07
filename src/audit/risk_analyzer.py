@@ -6,6 +6,7 @@ from errors import InvalidOperationError
 from models.currency import Currency
 from models.risk_factor import RiskFactor
 from models.risk_level import RiskLevel
+from operating_hours import is_night
 from utils import _to_money
 
 DEFAULT_LARGE_AMOUNT_LIMITS = {
@@ -23,12 +24,8 @@ DEFAULT_WEIGHTS = {
     RiskFactor.NIGHT_OPERATION: 1,
 }
 
-NIGHT_END_HOUR = 5
-
 
 class RiskAnalyzer:
-    """Scores a transaction by risk factors: the sum of factor weights defines the risk level."""
-
     def __init__(
             self,
             clock=None,
@@ -68,7 +65,6 @@ class RiskAnalyzer:
         self._known_receivers = {}
 
     def analyze(self, transaction):
-        """Assesses the transaction and records the attempt for the frequency check."""
         now = self._clock()
         amount = _to_money(transaction.summ, "invalid amount")
         factors = []
@@ -79,14 +75,13 @@ class RiskAnalyzer:
             factors.append(RiskFactor.FREQUENT_OPERATIONS)
         if transaction.receiver_acc not in self._known_receivers.get(transaction.sender_acc, set()):
             factors.append(RiskFactor.NEW_RECEIVER)
-        if now.hour < NIGHT_END_HOUR:
+        if is_night(now):
             factors.append(RiskFactor.NIGHT_OPERATION)
         self._attempts.setdefault(transaction.sender_acc, []).append(now)
         score = sum(self._weights[factor] for factor in factors)
         return RiskAssessment(self._level(score), score, tuple(factors))
 
     def register_completed(self, transaction):
-        """Remembers the receiver as known after a successful transfer."""
         self._known_receivers.setdefault(transaction.sender_acc, set()).add(transaction.receiver_acc)
 
     def _recent_attempts(self, account_number, now):

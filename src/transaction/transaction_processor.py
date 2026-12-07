@@ -19,6 +19,7 @@ from models.audit_level import AuditLevel
 from models.risk_level import RiskLevel
 from models.transaction_status import TransactionStatus
 from models.transaction_type import TransactionType
+from operating_hours import check_operating_hours
 from utils import _to_money
 
 RISK_AUDIT_LEVELS = {
@@ -36,9 +37,16 @@ class TransactionProcessor:
             max_retries=0,
             risk_analyzer=None,
             audit_log=None,
+            external_fee_rate=Decimal("0.01"),
+            clock=None,
     ):
         if not isinstance(max_retries, int) or isinstance(max_retries, bool) or max_retries < 0:
             raise InvalidOperationError("invalid retry count")
+        external_fee_rate = _to_money(external_fee_rate, "invalid external fee rate")
+        if external_fee_rate < 0 or external_fee_rate >= 1:
+            raise InvalidOperationError("external fee rate must be between 0 and 1")
+        self.external_fee_rate = external_fee_rate
+        self._clock = clock or datetime.now
         self.accounts = accounts
         self.exchange_rates = dict(exchange_rates or {})
         self.max_retries = max_retries
@@ -51,6 +59,7 @@ class TransactionProcessor:
             raise InvalidOperationError("transaction is not pending")
         try:
             self._check_risk(transaction)
+            check_operating_hours(self._clock())
             self._execute_with_retries(transaction)
         except (InvalidOperationError, AccountClosedError, AccountFrozenError,
                 InsufficientFundsError, SuspiciousOperationError) as error:
@@ -65,7 +74,7 @@ class TransactionProcessor:
                 self.risk_analyzer.register_completed(transaction)
             self._audit(AuditLevel.INFO, TRANSACTION_COMPLETED, transaction, "transaction completed",
                         failed_attempts=transaction.failed_attempts)
-        transaction.finished_at = datetime.now()
+        transaction.finished_at = self._clock()
         return transaction
 
     def _check_risk(self, transaction):
@@ -105,6 +114,11 @@ class TransactionProcessor:
                            account_number=transaction.sender_acc,
                            transaction_id=transaction.ID, details=details)
 
+    def _fee(self, transaction, amount):
+        if transaction.type == TransactionType.EXTERNAL:
+            return (amount * self.external_fee_rate).quantize(Decimal("0.01"))
+        return Decimal("0")
+
     def _execute(self, transaction):
         if transaction.type not in (TransactionType.INTERNAL, TransactionType.EXTERNAL):
             raise InvalidOperationError("invalid transaction type")
@@ -116,13 +130,12 @@ class TransactionProcessor:
         amount = _to_money(transaction.summ, "invalid amount")
         if amount <= 0:
             raise InvalidOperationError("amount must be positive")
-        fee = _to_money(transaction.fee, "invalid fee")
-        if fee < 0:
-            raise InvalidOperationError("fee cannot be negative")
+        fee = self._fee(transaction, amount)
         if transaction.type == TransactionType.EXTERNAL:
             if transaction.receiver_acc in self.accounts:
                 raise InvalidOperationError("external receiver belongs to this bank")
             sender.withdraw(amount + fee)
+            transaction.fee = fee
             return
         receiver = self.accounts.get(transaction.receiver_acc)
         if not isinstance(receiver, BankAccount) or receiver is sender:
@@ -135,12 +148,11 @@ class TransactionProcessor:
             if rate <= 0:
                 raise InvalidOperationError("exchange rate must be positive")
             credit = (amount * rate).quantize(Decimal("0.01"))
+        receiver.validate_deposit(credit)
         sender.withdraw(amount + fee)
         try:
             receiver.deposit(credit)
-        except Exception as error:
-            try:
-                sender.deposit(amount + fee)
-            except Exception as refund_error:
-                raise InvalidOperationError(f"deposit failed: {error}; refund failed: {refund_error}") from refund_error
+        except Exception:
+            sender.cancel_withdrawal(amount + fee)
             raise
+        transaction.fee = fee
