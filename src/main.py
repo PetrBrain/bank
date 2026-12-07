@@ -48,10 +48,10 @@ def main():
     print()
 
     # print(f'Actions:{bank.actions}')
-    for action in bank.actions:
-        print(vars(action))
-    print()
-    print()
+    # for action in bank.actions:
+    #     print(vars(action))
+    # print()
+    # print()
 
 
 main()

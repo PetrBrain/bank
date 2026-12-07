@@ -19,6 +19,7 @@ def demonstrate_transactions(bank, sender, clock):
                                   sender.currency, Decimal("0"), sender.acc, receiver.acc)
         bank.transactions.append(transaction)
         queue.add(transaction, priority=number)
+        print(f"{transaction.ID}: queued, priority={number}, amount={transaction.summ}")
     while len(queue):
         transaction = queue.pop_ready(clock())
         if transaction.ID == "9":
