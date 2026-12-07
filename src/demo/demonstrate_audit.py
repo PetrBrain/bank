@@ -41,6 +41,11 @@ def demonstrate_audit(bank, clock):
     clock.time = datetime(2026, 1, 2, 12)
     transfer("first transfer to a new receiver", sender, known, 5000)
     transfer("repeat transfer to a known receiver", sender, known, 3000)
+    clock.time += timedelta(minutes=15)
+    transfer("transfer to a known receiver", sender, known, 2000)
+    transfer("one more transfer to a known receiver", sender, known, 1500)
+    transfer("reply transfer to a new receiver", known, sender, 500)
+    transfer("repeat reply transfer", known, sender, 300)
 
     print("Suspicious operations:")
     clock.time += timedelta(minutes=30)
@@ -61,6 +66,10 @@ def demonstrate_audit(bank, clock):
     clock.time = datetime(2026, 1, 3, 12)
     transfer("withdrawal limit exceeded", poor, known, 90)
     transfer("frozen sender", frozen, known, 10)
+    transfer("zero amount", sender, known, 0)
+    transfer("transfer to the same account", sender, sender, 100)
+    bank.unfreeze_account(frozen.acc)
+    transfer("same transfer after unfreeze", frozen, known, 10)
 
     report = AuditReport(bank.audit_log)
     print()
