@@ -1,0 +1,15 @@
+[
+  {"key": "petr_main", "client": "petr", "type": "bank", "currency": "RUB", "balance": 10000},
+  {"key": "petr_savings", "client": "petr", "type": "savings", "currency": "RUB", "balance": 5000,
+   "options": {"monthly_interest_rate": 0.02, "min_balance": 100}},
+  {"key": "anna_premium", "client": "anna", "type": "premium", "currency": "RUB", "balance": 2000,
+   "options": {"fee": 200, "overdraft": 300}},
+  {"key": "ivan_investment", "client": "ivan", "type": "investment", "currency": "RUB", "balance": 3000},
+  {"key": "petr_empty", "client": "petr", "type": "bank", "currency": "RUB", "balance": 0},
+  {"key": "olga_main", "client": "olga", "type": "bank", "currency": "RUB", "balance": 1000000},
+  {"key": "olga_small", "client": "olga", "type": "bank", "currency": "RUB", "balance": 100},
+  {"key": "oleg_known", "client": "oleg", "type": "bank", "currency": "RUB", "balance": 0},
+  {"key": "oleg_new", "client": "oleg", "type": "bank", "currency": "RUB", "balance": 0},
+  {"key": "oleg_other", "client": "oleg", "type": "bank", "currency": "RUB", "balance": 0},
+  {"key": "oleg_frozen", "client": "oleg", "type": "bank", "currency": "RUB", "balance": 1000}
+]

@@ -1,0 +1,14 @@
+[
+  {"key": "petr", "name": "Petr", "last_name": "Man", "patronymic": "Ivanovich", "age": 25,
+   "contacts": {"phone": "+70000000001"}, "password": "secret"},
+  {"key": "anna", "name": "Anna", "last_name": "Smith", "patronymic": "Petrovna", "age": 30,
+   "contacts": {"email": "anna@example.com"}, "password": "secret"},
+  {"key": "ivan", "name": "Ivan", "last_name": "Ivanov", "patronymic": "Petrovich", "age": 40,
+   "contacts": {}, "password": "secret"},
+  {"key": "alex", "name": "Alex", "last_name": "Ivanov", "patronymic": "Ivanovich", "age": 17,
+   "contacts": {}, "password": "secret"},
+  {"key": "olga", "name": "Olga", "last_name": "Ivanova", "patronymic": "Petrovna", "age": 41,
+   "contacts": {"phone": "+70000000004"}, "password": "secret"},
+  {"key": "oleg", "name": "Oleg", "last_name": "Sidorov", "patronymic": "Ivanovich", "age": 35,
+   "contacts": {}, "password": "secret"}
+]

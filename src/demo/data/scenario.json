@@ -1,0 +1,87 @@
+{
+  "start": "2026-01-01T12:00:00",
+  "featured_client": "olga",
+  "steps": [
+    {"action": "deposit", "account": "petr_main", "amount": 500},
+    {"action": "withdraw", "account": "petr_main", "amount": 100},
+    {"action": "apply_interest", "account": "petr_savings"},
+    {"action": "withdraw", "account": "anna_premium", "amount": 1200},
+    {"action": "withdraw", "account": "anna_premium", "amount": 500},
+    {"action": "withdraw", "account": "anna_premium", "amount": 200},
+    {"action": "invest", "account": "ivan_investment", "asset": "stocks", "amount": 500},
+    {"action": "close", "account": "petr_empty"},
+    {"action": "freeze", "account": "oleg_frozen"},
+
+    {"action": "login", "client": "anna", "password": "secret"},
+    {"action": "login", "client": "anna", "password": "wrong"},
+    {"action": "login", "client": "anna", "password": "wrong"},
+    {"action": "login", "client": "anna", "password": "wrong"},
+    {"action": "login", "client": "anna", "password": "secret"},
+    {"action": "freeze", "account": "petr_main"},
+    {"action": "deposit", "account": "petr_main", "amount": 100},
+    {"action": "unfreeze", "account": "petr_main"},
+    {"at": "2026-01-01T02:00:00", "action": "freeze", "account": "petr_main"},
+
+    {"at": "2026-01-01T12:00:00", "action": "transfers", "transfers": [
+      {"id": "1", "from": "petr_main", "to": "petr_savings", "amount": 10, "priority": 1},
+      {"id": "2", "from": "petr_main", "to": "petr_savings", "amount": 10, "priority": 2},
+      {"id": "3", "from": "petr_main", "to": "petr_savings", "amount": 10, "priority": 3},
+      {"id": "4", "from": "petr_main", "to": "petr_savings", "amount": 10, "priority": 4},
+      {"id": "5", "from": "petr_main", "to": "petr_savings", "amount": 10, "priority": 5},
+      {"id": "6", "from": "petr_main", "to": "petr_savings", "amount": 10, "priority": 6},
+      {"id": "7", "from": "petr_main", "to": "petr_savings", "amount": 10, "priority": 7},
+      {"id": "8", "from": "petr_main", "to": "petr_savings", "amount": 10, "priority": 8},
+      {"id": "10", "from": "petr_main", "to": "petr_savings", "amount": 1000000, "priority": 10}
+    ]},
+    {"action": "freeze", "account": "petr_main"},
+    {"action": "transfers", "transfers": [
+      {"id": "9", "from": "petr_main", "to": "petr_savings", "amount": 10, "priority": 9}
+    ]},
+    {"action": "unfreeze", "account": "petr_main"},
+
+    {"at": "2026-01-02T12:00:00", "action": "transfers", "transfers": [
+      {"id": "audit-1", "from": "olga_main", "to": "oleg_known", "amount": 5000},
+      {"id": "audit-2", "from": "olga_main", "to": "oleg_known", "amount": 3000}
+    ]},
+    {"at": "2026-01-02T12:15:00", "action": "transfers", "transfers": [
+      {"id": "audit-3", "from": "olga_main", "to": "oleg_known", "amount": 2000},
+      {"id": "audit-4", "from": "olga_main", "to": "oleg_known", "amount": 1500},
+      {"id": "audit-5", "from": "oleg_known", "to": "olga_main", "amount": 500},
+      {"id": "audit-6", "from": "oleg_known", "to": "olga_main", "amount": 300}
+    ]},
+    {"at": "2026-01-02T12:45:00", "action": "transfers", "transfers": [
+      {"id": "audit-7", "from": "olga_main", "to": "oleg_known", "amount": 100000},
+      {"id": "audit-8", "from": "olga_main", "to": "oleg_new", "amount": 100000}
+    ]},
+    {"at": "2026-01-02T13:15:00", "action": "transfers", "transfers": [
+      {"id": "audit-9", "from": "olga_main", "to": "oleg_known", "amount": 100}]},
+    {"at": "2026-01-02T13:16:00", "action": "transfers", "transfers": [
+      {"id": "audit-10", "from": "olga_main", "to": "oleg_known", "amount": 100}]},
+    {"at": "2026-01-02T13:17:00", "action": "transfers", "transfers": [
+      {"id": "audit-11", "from": "olga_main", "to": "oleg_known", "amount": 100}]},
+    {"at": "2026-01-02T13:18:00", "action": "transfers", "transfers": [
+      {"id": "audit-12", "from": "olga_main", "to": "oleg_known", "amount": 100}]},
+    {"at": "2026-01-02T13:19:00", "action": "transfers", "transfers": [
+      {"id": "audit-13", "from": "olga_main", "to": "oleg_known", "amount": 100}]},
+    {"at": "2026-01-02T13:20:00", "action": "transfers", "transfers": [
+      {"id": "audit-14", "from": "olga_main", "to": "oleg_known", "amount": 100}]},
+
+    {"at": "2026-01-03T02:00:00", "action": "transfers", "transfers": [
+      {"id": "audit-15", "from": "olga_main", "to": "oleg_known", "amount": 1000},
+      {"id": "audit-16", "from": "olga_main", "to": "oleg_other", "amount": 1000},
+      {"id": "audit-17", "from": "olga_main", "to": "oleg_known", "amount": 100000}
+    ]},
+
+    {"at": "2026-01-03T12:00:00", "action": "transfers", "transfers": [
+      {"id": "audit-18", "from": "olga_small", "to": "oleg_known", "amount": 90},
+      {"id": "audit-19", "from": "oleg_frozen", "to": "oleg_known", "amount": 10},
+      {"id": "audit-20", "from": "olga_main", "to": "oleg_known", "amount": 0},
+      {"id": "audit-21", "from": "olga_main", "to": "olga_main", "amount": 100},
+      {"id": "audit-22", "from": "olga_main", "to_external": "EXT-0001", "amount": 1000}
+    ]},
+    {"action": "unfreeze", "account": "oleg_frozen"},
+    {"action": "transfers", "transfers": [
+      {"id": "audit-23", "from": "oleg_frozen", "to": "oleg_known", "amount": 10}
+    ]}
+  ]
+}
