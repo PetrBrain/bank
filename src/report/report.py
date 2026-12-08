@@ -10,22 +10,26 @@ class ReportBuilder:
     def __init__(self, bank: Bank):
         self.bank = bank
         self.exp_dir = Path(__file__).resolve().parents[2] / 'exports'
+        self.client_balance_data
+        self.client_main_data
+
+
 
     def client(self, id, action):
-        data = vars(self.bank.clients[id])
+        self.client_main_data = vars(self.bank.clients[id])
         if action == 'print':
-            print(data)
+            print(self.client_main_data)
         if action == 'json':
             path = self.exp_dir / f'client_{quote(str(id), safe="")}.json'
             with path.open('w', encoding='utf-8') as file:
-                json.dump(data, file, ensure_ascii=False, indent=2)
+                json.dump(self.client_main_data, file, ensure_ascii=False, indent=2)
         if action == 'csv':
             path = self.exp_dir / f'client_{quote(str(id), safe="")}.csv'
             with path.open('w', encoding='utf-8', newline='') as file:
-                writer = csv.DictWriter(file, fieldnames=data.keys())
+                writer = csv.DictWriter(file, fieldnames=self.client_main_data.keys())
                 writer.writeheader()
                 writer.writerow({key: json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list))
-                                 else value for key, value in data.items()})
+                                 else value for key, value in self.client_main_data.items()})
 
 
 
