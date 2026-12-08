@@ -11,7 +11,7 @@ def main():
     # demo.print_all()
     reportBuilder = ReportBuilder(bank)
 
-    reportBuilder.client('c2223e579e0e4c6182a491bb01f96940')
+    reportBuilder.client('83c0978dbcac4cbb97c78467f202cb41', 'csv')
 
 
 
