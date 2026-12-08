@@ -63,7 +63,7 @@ class BankDemo:
         for item in self._read("clients.json"):
             try:
                 client = Client(item["name"], item["age"], item["last_name"], item["patronymic"],
-                                item.get("contacts", {}))
+                                item.get("contacts", {}), client_id=item.get("id"))
             except ValueError as error:
                 self.rejected_clients.append((item, str(error)))
                 continue

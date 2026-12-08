@@ -1,14 +1,14 @@
 [
-  {"key": "petr", "name": "Petr", "last_name": "Man", "patronymic": "Ivanovich", "age": 25,
+  {"key": "petr", "id": "de143a626f954ce8ac9ac09961b88e1e", "name": "Petr", "last_name": "Man", "patronymic": "Ivanovich", "age": 25,
    "contacts": {"phone": "+70000000001"}, "password": "secret"},
-  {"key": "anna", "name": "Anna", "last_name": "Smith", "patronymic": "Petrovna", "age": 30,
+  {"key": "anna", "id": "83c0978dbcac4cbb97c78467f202cb41", "name": "Anna", "last_name": "Smith", "patronymic": "Petrovna", "age": 30,
    "contacts": {"email": "anna@example.com"}, "password": "secret"},
-  {"key": "ivan", "name": "Ivan", "last_name": "Ivanov", "patronymic": "Petrovich", "age": 40,
+  {"key": "ivan", "id": "88e6aa608d8c48fe94470efa8556d617", "name": "Ivan", "last_name": "Ivanov", "patronymic": "Petrovich", "age": 40,
    "contacts": {}, "password": "secret"},
-  {"key": "alex", "name": "Alex", "last_name": "Ivanov", "patronymic": "Ivanovich", "age": 17,
+  {"key": "alex", "id": "cb8af20297c14d86b25b5765a1b36da2", "name": "Alex", "last_name": "Ivanov", "patronymic": "Ivanovich", "age": 17,
    "contacts": {}, "password": "secret"},
-  {"key": "olga", "name": "Olga", "last_name": "Ivanova", "patronymic": "Petrovna", "age": 41,
+  {"key": "olga", "id": "98333638c44a46ebbd4f1b426ab3194b", "name": "Olga", "last_name": "Ivanova", "patronymic": "Petrovna", "age": 41,
    "contacts": {"phone": "+70000000004"}, "password": "secret"},
-  {"key": "oleg", "name": "Oleg", "last_name": "Sidorov", "patronymic": "Ivanovich", "age": 35,
+  {"key": "oleg", "id": "478dc1bfb473488fb9a0408195a7588d", "name": "Oleg", "last_name": "Sidorov", "patronymic": "Ivanovich", "age": 35,
    "contacts": {}, "password": "secret"}
 ]

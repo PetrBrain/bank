@@ -1,6 +1,7 @@
 import unittest
 import sys
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -33,6 +34,12 @@ class ClientTest(unittest.TestCase):
         for age in (17, -1, True, 18.5, "18"):
             with self.subTest(age=age), self.assertRaises(ValueError):
                 Client("Petr", age, "Man", "", {})
+
+    def test_explicit_id_is_used_without_generating_one(self):
+        with patch("client.client.uuid.uuid4") as generate_id:
+            client = Client("Petr", 25, "Man", "", {}, client_id="existing-id")
+        self.assertEqual(client.id, "existing-id")
+        generate_id.assert_not_called()
 
     def test_client_can_own_account(self):
         client = Client("Petr", 25, "Man", "", {})

@@ -1,9 +1,12 @@
 import io
+import json
 import sys
 import tempfile
 import unittest
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest.mock import patch
+from uuid import UUID
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
@@ -45,6 +48,31 @@ class BankDemoTest(unittest.TestCase):
         self.assertTrue(10 <= len(self.demo.bank.accounts) <= 15)
         self.assertTrue(30 <= len(self.demo.bank.transactions) <= 50)
         self.assertEqual(len(self.demo.rejected_clients), 1)
+
+    def test_clients_use_stable_ids_from_json(self):
+        items = json.loads((self.demo.data_dir / "clients.json").read_text(encoding="utf-8"))
+        ids = [item["id"] for item in items]
+        self.assertEqual(len(ids), len(set(ids)))
+        for value in ids:
+            self.assertEqual(UUID(hex=value).version, 4)
+        for item in items:
+            if item["key"] in self.demo.clients:
+                client = self.demo.clients[item["key"]]
+                self.assertEqual(client.id, item["id"])
+                self.assertIs(self.demo.bank.clients[item["id"]], client)
+
+        another = BankDemo()
+        another.add_clients()
+        self.assertEqual({key: client.id for key, client in self.demo.clients.items()},
+                         {key: client.id for key, client in another.clients.items()})
+
+    def test_client_without_json_id_gets_generated_id(self):
+        demo = BankDemo()
+        item = {"key": "test", "name": "Petr", "age": 25, "last_name": "Man",
+                "patronymic": "", "password": "secret"}
+        with patch.object(demo, "_read", return_value=[item]):
+            demo.add_clients()
+        self.assertEqual(UUID(hex=demo.clients["test"].id).version, 4)
 
     def test_population_has_erroneous_and_suspicious_transfers(self):
         statuses = {transaction.status for transaction in self.demo.bank.transactions}
