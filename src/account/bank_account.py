@@ -1,9 +1,11 @@
+from datetime import datetime
 import decimal
 import uuid
 
 from account.abstract_account import AbstractAccount
 from client.client import Client
 from models.account_status import AccountStatus
+from models.balance_record import BalanceRecord
 from models.currency import Currency
 from errors import (
     AccountClosedError,
@@ -44,9 +46,39 @@ class BankAccount(AbstractAccount):
         self.wd_limit = wd_limit
         self.d_limit = d_limit
         self._clock = clock
+        self._balance_history = []
+        self._balance_listener = None
 
         super().__init__(owner,acc,balance,status)
         self.currency = currency
+        self._record_balance_event("open", balance)
+
+    @property
+    def balance_history(self):
+        return tuple(self._balance_history)
+
+    def set_balance_listener(self, listener):
+        self._balance_listener = listener
+
+    def _record_balance_event(self, operation, delta):
+        timestamp = self._clock() if self._clock is not None else datetime.now()
+        record = BalanceRecord(
+            timestamp=timestamp,
+            account_number=self.acc,
+            client_id=self.owner.id,
+            currency=self.currency,
+            operation=operation,
+            delta=delta,
+            balance_after=self._balance,
+        )
+        self._balance_history.append(record)
+        if self._balance_listener is not None:
+            self._balance_listener(record)
+        return record
+
+    def _apply_balance_change(self, delta, operation):
+        self._balance += delta
+        return self._record_balance_event(operation, delta)
     def _check_status(self):
         if self._clock is not None:
             check_operating_hours(self._clock())
@@ -66,19 +98,20 @@ class BankAccount(AbstractAccount):
             raise InvalidOperationError("amount cannot be greater than the limit")
         return amount
     def deposit(self, amount):
-        self._balance += self.validate_deposit(amount)
+        amount = self.validate_deposit(amount)
+        self._apply_balance_change(amount, "deposit")
     def withdraw(self, amount):
         amount = self._check_operation(amount)
         if amount > (self._balance * self.wd_limit).quantize(decimal.Decimal("0.01")):
             raise InvalidOperationError("amount cannot be greater than the limit")
         if amount > self._balance:
             raise InsufficientFundsError("Insufficient funds")
-        self._balance -= amount
+        self._apply_balance_change(-amount, "withdraw")
     def cancel_withdrawal(self, amount):
         amount = _to_money(amount, "amount must be a finite number")
         if amount <= 0:
             raise InvalidOperationError("amount cannot be negative")
-        self._balance += amount
+        self._apply_balance_change(amount, "cancel_withdrawal")
     def get_account_info(self):
         return {
             "acc": self.acc,

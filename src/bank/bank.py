@@ -63,6 +63,7 @@ class Bank:
         self.accounts = {}
         self.transactions = []
         self.actions = []
+        self._balance_history = []
         self._credentials = {}
         self._failed_attempts = {}
         self._clock = clock or datetime.now
@@ -130,6 +131,8 @@ class Bank:
             raise InvalidOperationError("duplicate account number")
         self.accounts[account.acc] = account
         client.account_numbers.append(account.acc)
+        self._balance_history.extend(account.balance_history)
+        account.set_balance_listener(self._balance_history.append)
         return account
 
     @bank_operation
@@ -163,6 +166,20 @@ class Bank:
                 and (status is None or account.status == status)
                 and (currency is None or account.currency == currency)]
 
+
+    @property
+    def balance_history(self):
+        return tuple(self._balance_history)
+
+    def get_balance_history(self, client_id=None, account_number=None, currency=None):
+        if currency is not None and not isinstance(currency, Currency):
+            raise InvalidOperationError("currency must be an instance of Currency")
+        return [
+            record for record in self._balance_history
+            if (client_id is None or record.client_id == client_id)
+            and (account_number is None or record.account_number == account_number)
+            and (currency is None or record.currency == currency)
+        ]
 
     @bank_operation
     def get_total_balance(self, currency):

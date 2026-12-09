@@ -34,7 +34,8 @@ class PremiumAccount(BankAccount):
         if self.overdraft < 0:
             raise InvalidOperationError("overdraft cannot be negative")
         if self._balance < self.fee: raise InsufficientFundsError("Insufficient balance to open account")
-        self._balance -= self.fee
+        if self.fee > 0:
+            self._apply_balance_change(-self.fee, "opening_fee")
         self.wd_limit += self.incrsd_wd_limit
         self.d_limit += self.incrsd_d_limit
 
@@ -45,7 +46,7 @@ class PremiumAccount(BankAccount):
             raise InvalidOperationError("amount cannot be greater than the limit")
         if amount > available:
             raise InsufficientFundsError("Insufficient funds")
-        self._balance -= amount
+        self._apply_balance_change(-amount, "withdraw")
 
     def get_account_info(self):
         info = super().get_account_info()

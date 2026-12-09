@@ -20,7 +20,7 @@ class InvestmentAccount(BankAccount):
         if amount > self._balance:
             raise InsufficientFundsError("Insufficient funds")
 
-        self._balance -= amount
+        self._apply_balance_change(-amount, "invest")
         self.invest_portf[asset_type] = self.invest_portf.get(asset_type, decimal.Decimal("0")) + amount
 
     def project_yearly_growth(self, growth_rates):

@@ -28,7 +28,7 @@ class SavingsAccount(BankAccount):
         self._check_status()
         month_profit = self._balance * self.monthly_interest_rate
         month_profit = month_profit.quantize(decimal.Decimal("0.01"))
-        self._balance += month_profit
+        self._apply_balance_change(month_profit, "monthly_interest")
 
     def withdraw(self, amount):
         amount = self._check_operation(amount)
