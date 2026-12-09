@@ -39,6 +39,8 @@ class ReportBuilder:
     def export_to_csv(self, report, name):
         paths = []
         for section, rows in report.items():
+            if not rows:
+                continue
             path = self._path(f"{name}_{section}", ".csv")
             fieldnames = list(dict.fromkeys(key for row in rows for key in row))
             with path.open("w", encoding="utf-8", newline="") as file:

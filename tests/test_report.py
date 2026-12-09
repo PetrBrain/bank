@@ -59,6 +59,13 @@ class ReportTest(unittest.TestCase):
         with history_csv.open(encoding='utf-8', newline='') as file:
             self.assertEqual([row['operation'] for row in csv.DictReader(file)], ['open', 'deposit'])
 
+    def test_csv_skips_empty_section(self):
+        client = Client('Борис', 40, 'Иванов', '', {}, client_id='no-accounts')
+        self.bank.add_client(client, 'secret')
+        paths = self.report.export_to_csv(self.report.client_report('no-accounts'), 'client_no-accounts')
+        self.assertEqual([path.name for path in paths], ['client_no-accounts_client.csv'])
+        self.assertFalse((self.export_dir / 'client_no-accounts_balance_history.csv').exists())
+
     def test_unknown_client_does_not_create_export_directory(self):
         with self.assertRaises(KeyError):
             self.report.export_to_json(self.report.client_report('missing'), 'client_missing')
