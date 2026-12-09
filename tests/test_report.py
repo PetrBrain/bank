@@ -12,7 +12,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 from bank.bank import Bank
 from client.client import Client
 from models.currency import Currency
+from models.transaction_type import TransactionType
 from report.report import ReportBuilder
+from transaction.transaction import Transaction
+from transaction.transaction_processor import TransactionProcessor
 
 
 class ReportTest(unittest.TestCase):
@@ -65,6 +68,37 @@ class ReportTest(unittest.TestCase):
         paths = self.report.export_to_csv(self.report.client_report('no-accounts'), 'client_no-accounts')
         self.assertEqual([path.name for path in paths], ['client_no-accounts_client.csv'])
         self.assertFalse((self.export_dir / 'client_no-accounts_balance_history.csv').exists())
+
+    def test_bank_report_sections(self):
+        boris = Client('Борис', 40, 'Иванов', '', {}, client_id='boris')
+        self.bank.add_client(boris, 'secret')
+        boris_rub = self.bank.open_account(boris.id, Currency.RUB, Decimal('300.00'))
+        self.bank.open_account(boris.id, Currency.USD, Decimal('100.00'))
+        processor = TransactionProcessor(self.bank.accounts, clock=lambda: datetime(2026, 1, 1, 12, 0))
+        for transaction_id, amount in (('t1', '200.00'), ('t2', '1000.00')):
+            transaction = Transaction(transaction_id, TransactionType.INTERNAL, Decimal(amount), Currency.RUB,
+                                      self.account.acc, boris_rub.acc)
+            self.bank.transactions.append(transaction)
+            processor.process(transaction)
+
+        report = self.report.bank_report()
+
+        self.assertEqual(report['totals'], [
+            {'currency': 'RUB', 'accounts': 2, 'total_balance': '1800.00'},
+            {'currency': 'USD', 'accounts': 1, 'total_balance': '100.00'},
+        ])
+        self.assertEqual([row['balance'] for row in report['accounts']], ['1300.00', '500.00', '100.00'])
+        self.assertEqual(report['transactions'], [
+            {'status': 'completed', 'currency': 'RUB', 'count': 1, 'amount': '200.00', 'fees': '0'},
+            {'status': 'rejected', 'currency': 'RUB', 'count': 1, 'amount': '1000.00', 'fees': '0'},
+        ])
+        self.assertEqual(report['top_clients'], [
+            {'client_id': 'test-id', 'name': 'Анна Смит', 'balance': '1300.00'},
+            {'client_id': 'boris', 'name': 'Борис Иванов', 'balance': '500.00'},
+        ])
+        with self.report.export_to_json(report, 'bank').open(encoding='utf-8') as file:
+            self.assertEqual(json.load(file), report)
+        self.assertEqual(len(self.report.export_to_csv(report, 'bank')), 4)
 
     def test_unknown_client_does_not_create_export_directory(self):
         with self.assertRaises(KeyError):
