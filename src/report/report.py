@@ -25,20 +25,22 @@ class ReportBuilder:
         }
 
     def bank_report(self, currency=Currency.RUB, top_count=3):
+        if not isinstance(top_count, int) or isinstance(top_count, bool) or top_count < 0:
+            raise ValueError("top_count must be a non-negative integer")
         accounts = list(self.bank.accounts.values())
         currencies = [item for item in Currency if any(account.currency == item for account in accounts)]
         return {
             "totals": [{"currency": item.value,
                         "accounts": sum(1 for account in accounts if account.currency == item),
-                        "total_balance": str(self.bank.get_total_balance(item))} for item in currencies],
+                        "total_balance": str(self.bank.calculate_total_balance(item))} for item in currencies],
             "accounts": [{"account_number": account.acc, "client_id": account.owner.id,
                           "type": type(account).__name__, "currency": account.currency.value,
                           "status": account.status.value, "balance": str(account.total_balance)}
                          for account in accounts],
             "transactions": self._transaction_statistics(),
             "top_clients": [{"client_id": client.id, "name": f"{client.name} {client.last_name}",
-                             "balance": str(balance)}
-                            for client, balance in self.bank.get_clients_ranking(currency)[:top_count]],
+                             "currency": currency.value, "balance": str(balance)}
+                            for client, balance in self.bank.calculate_clients_ranking(currency)[:top_count]],
         }
 
     def _transaction_statistics(self):

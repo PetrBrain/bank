@@ -183,13 +183,19 @@ class Bank:
 
     @bank_operation
     def get_total_balance(self, currency):
+        return self.calculate_total_balance(currency)
+
+    @bank_operation
+    def get_clients_ranking(self, currency):
+        return self.calculate_clients_ranking(currency)
+
+    def calculate_total_balance(self, currency):
         if not isinstance(currency, Currency):
             raise InvalidOperationError("currency must be an instance of Currency")
         return sum((account.total_balance for account in self.accounts.values()
                     if account.currency == currency), Decimal("0"))
 
-    @bank_operation
-    def get_clients_ranking(self, currency):
+    def calculate_clients_ranking(self, currency):
         if not isinstance(currency, Currency):
             raise InvalidOperationError("currency must be an instance of Currency")
         totals = {client_id: Decimal("0") for client_id in self.clients}

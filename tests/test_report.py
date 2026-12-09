@@ -20,7 +20,8 @@ from transaction.transaction_processor import TransactionProcessor
 
 class ReportTest(unittest.TestCase):
     def setUp(self):
-        self.bank = Bank(clock=lambda: datetime(2026, 1, 1, 12, 0))
+        self.now = datetime(2026, 1, 1, 12, 0)
+        self.bank = Bank(clock=lambda: self.now)
         self.client = Client('Анна', 30, 'Смит', '', {'email': 'anna@example.com'}, client_id='test-id')
         self.bank.add_client(self.client, 'secret')
         self.account = self.bank.open_account(self.client.id, Currency.RUB, Decimal('1000.00'))
@@ -93,12 +94,25 @@ class ReportTest(unittest.TestCase):
             {'status': 'rejected', 'currency': 'RUB', 'count': 1, 'amount': '1000.00', 'fees': '0'},
         ])
         self.assertEqual(report['top_clients'], [
-            {'client_id': 'test-id', 'name': 'Анна Смит', 'balance': '1300.00'},
-            {'client_id': 'boris', 'name': 'Борис Иванов', 'balance': '500.00'},
+            {'client_id': 'test-id', 'name': 'Анна Смит', 'currency': 'RUB', 'balance': '1300.00'},
+            {'client_id': 'boris', 'name': 'Борис Иванов', 'currency': 'RUB', 'balance': '500.00'},
         ])
         with self.report.export_to_json(report, 'bank').open(encoding='utf-8') as file:
             self.assertEqual(json.load(file), report)
         self.assertEqual(len(self.report.export_to_csv(report, 'bank')), 4)
+
+    def test_bank_report_works_at_night_without_bank_actions(self):
+        self.now = datetime(2026, 1, 1, 2, 0)
+        actions = len(self.bank.actions)
+        report = self.report.bank_report(top_count=1)
+        self.assertEqual(report['totals'], [{'currency': 'RUB', 'accounts': 1, 'total_balance': '1500.00'}])
+        self.assertEqual(len(report['top_clients']), 1)
+        self.assertEqual(len(self.bank.actions), actions)
+
+    def test_bank_report_rejects_invalid_top_count(self):
+        for top_count in (-1, 1.5, True):
+            with self.subTest(top_count=top_count), self.assertRaises(ValueError):
+                self.report.bank_report(top_count=top_count)
 
     def test_unknown_client_does_not_create_export_directory(self):
         with self.assertRaises(KeyError):
