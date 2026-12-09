@@ -10,13 +10,14 @@ class ReportBuilder:
     def __init__(self, bank: Bank):
         self.bank = bank
         self.exp_dir = Path(__file__).resolve().parents[2] / 'exports'
-        self.client_balance_data
-        self.client_main_data
+        self.client_balance_data = {}
+        self.client_main_data = []
 
 
 
     def client(self, id, action):
         self.client_main_data = vars(self.bank.clients[id])
+        self.client_balance_data = self.bank.get_balance_history(id)
         if action == 'print':
             print(self.client_main_data)
         if action == 'json':
@@ -31,5 +32,6 @@ class ReportBuilder:
                 writer.writerow({key: json.dumps(value, ensure_ascii=False) if isinstance(value, (dict, list))
                                  else value for key, value in self.client_main_data.items()})
 
-
-
+        if action == 'balance_move_print':
+            for balance_change_req in self.client_balance_data:
+                print(balance_change_req.to_dict())
