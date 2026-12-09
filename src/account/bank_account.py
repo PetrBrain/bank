@@ -57,6 +57,10 @@ class BankAccount(AbstractAccount):
     def balance_history(self):
         return tuple(self._balance_history)
 
+    @property
+    def total_balance(self):
+        return self._balance
+
     def set_balance_listener(self, listener):
         self._balance_listener = listener
 

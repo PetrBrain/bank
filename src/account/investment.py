@@ -12,6 +12,10 @@ class InvestmentAccount(BankAccount):
         super().__init__(*args, **kwargs)
         self.invest_portf = {}
 
+    @property
+    def total_balance(self):
+        return super().total_balance + sum(self.invest_portf.values(), decimal.Decimal("0"))
+
     def invest(self, asset_type, amount):
 
         if asset_type not in self.ALLOWED_ASSETS:

@@ -82,6 +82,25 @@ class BankTest(unittest.TestCase):
                 self.assertIn(account.acc, self.client.account_numbers)
         self.assertEqual(self.bank.get_total_balance(Currency.RUB), Decimal("7800"))
 
+    def test_investments_are_included_in_totals_and_prevent_closure(self):
+        account = self.bank.open_account(self.client.id, Currency.RUB, 100, account_type=InvestmentAccount)
+        self.bank.open_account(self.other.id, Currency.RUB, 90)
+        self.bank.open_account(self.client.id, Currency.USD, 500, account_type=InvestmentAccount).invest("etf", 500)
+        account.invest("stocks", 40)
+        account.invest("bonds", 60)
+
+        self.assertEqual(account.get_account_info()["balance"], Decimal("0"))
+        self.assertEqual(self.bank.get_total_balance(Currency.RUB), Decimal("190"))
+        self.assertEqual(self.bank.get_total_balance(Currency.USD), Decimal("500"))
+        self.assertEqual(self.bank.get_clients_ranking(Currency.RUB)[0], (self.client, Decimal("100")))
+        with self.assertRaises(InvalidOperationError):
+            self.bank.close_account(account.acc)
+        self.assertEqual(account.status, AccountStatus.ACTIVE)
+
+        empty = self.bank.open_account(self.client.id, Currency.RUB, account_type=InvestmentAccount)
+        self.bank.close_account(empty.acc)
+        self.assertEqual(empty.status, AccountStatus.CLOSED)
+
     def test_open_account_failure_does_not_register_account(self):
         with self.assertRaises(InvalidOperationError):
             self.bank.open_account(self.client.id, Currency.RUB, account_type=str)

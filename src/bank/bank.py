@@ -140,7 +140,7 @@ class Bank:
         account = self._account(account_number)
         if account.status == AccountStatus.CLOSED:
             raise InvalidOperationError("account is already closed")
-        if account.get_account_info()["balance"] != 0:
+        if account.total_balance != 0:
             raise InvalidOperationError("account balance must be zero")
         account.status = AccountStatus.CLOSED
 
@@ -185,7 +185,7 @@ class Bank:
     def get_total_balance(self, currency):
         if not isinstance(currency, Currency):
             raise InvalidOperationError("currency must be an instance of Currency")
-        return sum((account.get_account_info()["balance"] for account in self.accounts.values()
+        return sum((account.total_balance for account in self.accounts.values()
                     if account.currency == currency), Decimal("0"))
 
     @bank_operation
@@ -195,6 +195,6 @@ class Bank:
         totals = {client_id: Decimal("0") for client_id in self.clients}
         for account in self.accounts.values():
             if account.currency == currency:
-                totals[account.owner.id] += account.get_account_info()["balance"]
+                totals[account.owner.id] += account.total_balance
         return sorted(((self.clients[client_id], balance) for client_id, balance in totals.items()),
                       key=lambda item: item[1], reverse=True)
