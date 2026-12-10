@@ -7,6 +7,8 @@ from datetime import datetime
 from decimal import Decimal
 from pathlib import Path
 
+from matplotlib.figure import Figure
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 
 from audit.audit_log import AuditLog
@@ -153,6 +155,40 @@ class ReportTest(unittest.TestCase):
         with self.report.export_to_json(report, 'risk').open(encoding='utf-8') as file:
             self.assertEqual(json.load(file), report)
         self.assertEqual(len(self.report.export_to_csv(report, 'risk')), 4)
+        self.assertCharts(self.report.save_charts(report, 'risk'),
+                          ['risk_suspicious_operations.png', 'risk_errors.png'])
+
+    def test_save_charts_for_client_report(self):
+        paths = self.report.save_charts(self.report.client_report('test-id'), 'client')
+        self.assertCharts(paths, ['client_balance_history.png'])
+
+    def test_save_charts_for_bank_report(self):
+        paths = self.report.save_charts(self.report.bank_report(), 'bank')
+        self.assertCharts(paths, ['bank_accounts.png', 'bank_top_clients.png'])
+
+    def test_save_charts_skips_empty_sections(self):
+        report = {'balance_history': [], 'accounts': [], 'totals': [{'currency': 'RUB', 'total_balance': '0'}]}
+        self.assertEqual(self.report.save_charts(report, 'empty'), [])
+        self.assertFalse(self.export_dir.exists())
+
+    def test_pie_skips_non_positive_values(self):
+        self.assertFalse(ReportBuilder._pie(Figure().add_subplot(), {'a': 0, 'b': Decimal('-1')}, 'title'))
+
+    def test_bar_keeps_clients_with_same_name(self):
+        axes = Figure().add_subplot()
+        ReportBuilder._bar(axes, ['Анна Смит', 'Анна Смит'], [Decimal('1'), Decimal('2')], 'title')
+        self.assertEqual([bar.get_height() for bar in axes.patches], [1.0, 2.0])
+
+    def test_balance_history_legend_shows_currency(self):
+        axes = Figure().add_subplot()
+        ReportBuilder._balance_history_chart(axes, self.report.client_report('test-id')['balance_history'])
+        self.assertEqual([text.get_text() for text in axes.get_legend().get_texts()], [f'{self.account.acc} (RUB)'])
+
+    def assertCharts(self, paths, names):
+        self.assertEqual([path.name for path in paths], names)
+        for path in paths:
+            with path.open('rb') as file:
+                self.assertEqual(file.read(8), b'\x89PNG\r\n\x1a\n')
 
     def test_risk_report_requires_audit_log(self):
         with self.assertRaises(ValueError):

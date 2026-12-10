@@ -20,5 +20,7 @@ def main():
     # print(reportBuilder.to_text(bank_report))
     print(reportBuilder.to_text(risk_report))
 
-
+    reportBuilder.export_to_json(risk_report, 'risk_report')
+    reportBuilder.export_to_csv(risk_report, 'risk_report')
+    reportBuilder.save_charts(risk_report, 'risk_report')
 main()

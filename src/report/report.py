@@ -1,8 +1,11 @@
 import csv
 import json
+from collections import Counter
 from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote
+
+from matplotlib.figure import Figure
 
 from audit.audit_report import AuditReport
 from bank.bank import Bank
@@ -106,6 +109,78 @@ class ReportBuilder:
                                   else value for key, value in row.items()} for row in rows)
             paths.append(path)
         return paths
+
+    def save_charts(self, report, name):
+        charts = {
+            "balance_history": self._balance_history_chart,
+            "accounts": self._account_types_chart,
+            "top_clients": self._top_clients_chart,
+            "errors": self._errors_chart,
+            "suspicious_operations": self._risk_levels_chart,
+        }
+        paths = []
+        for section, rows in report.items():
+            if section not in charts or not rows:
+                continue
+            figure = Figure(figsize=(8, 5), layout="constrained")
+            if not charts[section](figure.add_subplot(), rows):
+                continue
+            path = self._path(f"{name}_{section}", ".png")
+            figure.savefig(path, bbox_inches="tight")
+            paths.append(path)
+        return paths
+
+    @staticmethod
+    def _balance_history_chart(axes, rows):
+        lines = {}
+        for number, row in enumerate(rows, start=1):
+            lines.setdefault(f"{row['account_number']} ({row['currency']})", []).append(
+                (number, float(Decimal(row["balance_after"]))))
+        for label, points in lines.items():
+            numbers, balances = zip(*points)
+            axes.plot(numbers, balances, drawstyle="steps-post", marker="o", label=label)
+        axes.set_title("Balance history")
+        axes.set_xlabel("operation")
+        axes.xaxis.get_major_locator().set_params(integer=True)
+        axes.legend()
+        return True
+
+    @classmethod
+    def _account_types_chart(cls, axes, rows):
+        return cls._pie(axes, Counter(row["type"] for row in rows), "Accounts by type")
+
+    @classmethod
+    def _top_clients_chart(cls, axes, rows):
+        return cls._bar(axes, [row["name"] for row in rows], [Decimal(row["balance"]) for row in rows],
+                        f"Top clients, {rows[0]['currency']}")
+
+    @classmethod
+    def _errors_chart(cls, axes, rows):
+        return cls._bar(axes, [row["error_type"] for row in rows], [row["count"] for row in rows], "Errors by type")
+
+    @classmethod
+    def _risk_levels_chart(cls, axes, rows):
+        return cls._pie(axes, Counter(row["risk_level"] for row in rows), "Suspicious operations by risk level")
+
+    @staticmethod
+    def _pie(axes, totals, title):
+        positive = {label: value for label, value in totals.items() if value > 0}
+        if not positive:
+            return False
+        wedges, _, _ = axes.pie([float(value) for value in positive.values()],
+                                autopct=lambda share: f"{share:.1f}%" if share >= 5 else "")
+        axes.legend(wedges, [f"{label}: {value}" for label, value in positive.items()], loc="center left",
+                    bbox_to_anchor=(1, 0.5))
+        axes.set_title(title)
+        return True
+
+    @staticmethod
+    def _bar(axes, labels, values, title):
+        positions = range(len(labels))
+        axes.bar(positions, [float(value) for value in values])
+        axes.set_xticks(positions, labels, rotation=30)
+        axes.set_title(title)
+        return True
 
     def _path(self, name, suffix):
         self.export_dir.mkdir(parents=True, exist_ok=True)
