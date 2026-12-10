@@ -12,11 +12,13 @@ def main():
     reportBuilder = ReportBuilder(bank)
 
 
-    client_report = reportBuilder.client_report('83c0978dbcac4cbb97c78467f202cb41')
-    bank_report = reportBuilder.bank_report()
+    # client_report = reportBuilder.client_report('83c0978dbcac4cbb97c78467f202cb41')
+    # bank_report = reportBuilder.bank_report ()
+    risk_report = reportBuilder.risk_report()
 
     # print(reportBuilder.to_text(client_report))
-    print(reportBuilder.to_text(bank_report))
+    # print(reportBuilder.to_text(bank_report))
+    print(reportBuilder.to_text(risk_report))
 
 
 main()

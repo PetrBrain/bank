@@ -4,6 +4,7 @@ from decimal import Decimal
 from pathlib import Path
 from urllib.parse import quote
 
+from audit.audit_report import AuditReport
 from bank.bank import Bank
 from models.currency import Currency
 
@@ -41,6 +42,28 @@ class ReportBuilder:
             "top_clients": [{"client_id": client.id, "name": f"{client.name} {client.last_name}",
                              "currency": currency.value, "balance": str(balance)}
                             for client, balance in self.bank.calculate_clients_ranking(currency)[:top_count]],
+        }
+
+    def risk_report(self):
+        audit = AuditReport(self.bank.audit_log)
+        return {
+            "suspicious_operations": [{
+                "timestamp": entry.timestamp.isoformat(), "transaction_id": entry.transaction_id,
+                "client_id": entry.client_id, "risk_level": entry.details["risk_level"].value,
+                "blocked": entry.details["blocked"],
+                "factors": [factor.value for factor in entry.details["factors"]],
+            } for entry in audit.suspicious_operations()],
+            "suspicious_actions": [{
+                "timestamp": entry.timestamp.isoformat(), "event": entry.event, "client_id": entry.client_id,
+            } for entry in audit.suspicious_actions()],
+            "client_risk": [{
+                "client_id": profile["client_id"], "operations": profile["operations"],
+                "risk_level": profile["risk_level"].value, "blocked": profile["blocked"],
+                "suspicious_actions": profile["suspicious_actions"],
+                "factors": {factor.value: count for factor, count in profile["factors"].items()},
+            } for profile in map(audit.client_risk_profile, self.bank.clients)],
+            "errors": [{"error_type": error_type, "count": count}
+                       for error_type, count in audit.error_statistics()["by_type"].items()],
         }
 
     def _transaction_statistics(self):

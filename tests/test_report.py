@@ -9,6 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 
+from audit.audit_log import AuditLog
+from audit.risk_analyzer import RiskAnalyzer
 from bank.bank import Bank
 from client.client import Client
 from models.currency import Currency
@@ -113,6 +115,48 @@ class ReportTest(unittest.TestCase):
         for top_count in (-1, 1.5, True):
             with self.subTest(top_count=top_count), self.assertRaises(ValueError):
                 self.report.bank_report(top_count=top_count)
+
+    def test_risk_report_sections(self):
+        clock = lambda: self.now
+        audit_log = AuditLog(clock=clock)
+        bank = Bank(clock=clock, audit_log=audit_log)
+        for client_id in ('anna', 'boris'):
+            bank.add_client(Client('Анна', 30, 'Смит', '', {}, client_id=client_id), 'secret')
+        sender = bank.open_account('anna', Currency.RUB, Decimal('300000.00'))
+        receiver = bank.open_account('boris', Currency.RUB, Decimal('0.00'))
+        processor = TransactionProcessor(bank.accounts, clock=clock, risk_analyzer=RiskAnalyzer(clock=clock),
+                                         audit_log=audit_log)
+        for transaction_id, amount in (('t1', '120000.00'), ('t2', '100.00')):
+            processor.process(Transaction(transaction_id, TransactionType.INTERNAL, Decimal(amount), Currency.RUB,
+                                          sender.acc, receiver.acc))
+        for _ in range(3):
+            bank.authenticate_client('boris', 'wrong')
+
+        report = ReportBuilder(bank, export_dir=self.export_dir).risk_report()
+
+        self.assertEqual(report['suspicious_operations'], [
+            {'timestamp': '2026-01-01T12:00:00', 'transaction_id': 't1', 'client_id': 'anna',
+             'risk_level': 'high', 'blocked': True, 'factors': ['large_amount', 'new_receiver']},
+            {'timestamp': '2026-01-01T12:00:00', 'transaction_id': 't2', 'client_id': 'anna',
+             'risk_level': 'medium', 'blocked': False, 'factors': ['new_receiver']},
+        ])
+        self.assertEqual(report['suspicious_actions'], [
+            {'timestamp': '2026-01-01T12:00:00', 'event': 'authenticate_client', 'client_id': 'boris'},
+        ])
+        self.assertEqual(report['client_risk'], [
+            {'client_id': 'anna', 'operations': 2, 'risk_level': 'high', 'blocked': 1, 'suspicious_actions': 0,
+             'factors': {'new_receiver': 2, 'large_amount': 1}},
+            {'client_id': 'boris', 'operations': 0, 'risk_level': 'low', 'blocked': 0, 'suspicious_actions': 1,
+             'factors': {}},
+        ])
+        self.assertEqual(report['errors'], [{'error_type': 'SuspiciousOperationError', 'count': 1}])
+        with self.report.export_to_json(report, 'risk').open(encoding='utf-8') as file:
+            self.assertEqual(json.load(file), report)
+        self.assertEqual(len(self.report.export_to_csv(report, 'risk')), 4)
+
+    def test_risk_report_requires_audit_log(self):
+        with self.assertRaises(ValueError):
+            self.report.risk_report()
 
     def test_unknown_client_does_not_create_export_directory(self):
         with self.assertRaises(KeyError):
